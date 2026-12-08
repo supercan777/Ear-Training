@@ -23,10 +23,10 @@
         .mega-btn:hover { border-color: var(--primary-color); color: var(--primary-color); transform: translateY(-4px); }
         .mega-btn.accent:hover { border-color: #7c3aed; color: #7c3aed; }
         #app-view, #group-test-view { display: none; flex-direction: column; flex: 1; overflow: hidden;}
-        #view-title { font-size: 1.2em; font-weight: 800; text-align: center; margin-bottom: 10px; color: var(--primary-color); flex: none;}
+        #view-title, #group-view-title { font-size: 1.2em; font-weight: 800; text-align: center; margin-bottom: 10px; color: var(--primary-color); flex: none;}
         #display-area { flex: 1; min-height: 120px; position: relative; width: 100%; background: #1e293b; border-radius: 16px; overflow: hidden; margin-bottom: 15px; }
         #rta-canvas { width: 100%; height: 100%; display: block; }
-        #answer-display { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(15, 23, 42, 0.95); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10; text-align: center; padding: 20px; color: white; overflow-y: auto;}
+        #answer-display { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(15, 23, 42, 0.95); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10; text-align: center; padding: 20px; color: white; overflow-y: auto; box-sizing: border-box;}
         #status { flex: none; font-size: 1em; font-weight: 700; text-align: center; margin-bottom: 15px; color: var(--text-muted); background: #f8fafc; padding: 12px; border-radius: 12px; border: 1px solid var(--border-color); }
         .action-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; width: 100%; margin-bottom: 15px; flex: none;}
         .btn { padding: 12px 20px; border-radius: 12px; border: 2px solid var(--border-color); background: #ffffff; color: #334155; font-size: 0.95em; font-weight: 800; cursor: pointer; transition: all 0.2s ease; text-align: center;}
@@ -42,9 +42,9 @@
         .fx-categories .btn { flex: 1; padding: 12px 2px; font-size: 0.85em; border-radius: 10px;}
         .fx-sub-panel { background: #f8fafc; padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); display: none; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap;}
         .slider-group { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 180px;}
-        .slider-group label { font-weight: 800; color: #475569; font-size: 0.85em;}
-        .slider-group input[type="range"] { flex: 1; cursor: pointer; accent-color: var(--primary-color);}
-        .slider-value { font-weight: 800; color: var(--primary-color); font-size: 0.85em; width: 50px; text-align: right;}
+        .slider-group label { font-weight: 800; color: #475569; font-size: 0.85em; white-space: nowrap;}
+        .slider-group input[type="range"] { flex: 1; min-width: 80px; cursor: pointer; accent-color: var(--primary-color);}
+        .slider-value { font-weight: 800; color: var(--primary-color); font-size: 0.85em; min-width: 68px; white-space: nowrap; flex-shrink: 0; text-align: right;}
         .return-btn { flex: none; margin-top: 10px; width: 100%; background: transparent; border: none; color: #94a3b8; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 8px; }
         .full-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: var(--surface-color); z-index:999; display:flex; flex-direction:column; align-items:center; justify-content:center; }
         #pw-input { padding: 18px; border-radius: 14px; border: 1px solid var(--border-color); font-size: 1.2em; background: #f8fafc; text-align: center; margin-bottom: 25px; width: 80%; max-width: 320px; outline: none; }
@@ -65,6 +65,20 @@
         .score-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 1.1em; }
         .score-table th { padding: 15px 10px; border-bottom: 2px solid #e2e8f0; color: #64748b; font-weight: 800; text-transform: uppercase; }
         .score-table td { padding: 15px 10px; border-bottom: 1px solid #f1f5f9; font-weight: bold; color: #0f172a; }
+        @media (max-width: 768px) {
+            body { align-items: flex-start; overflow-y: auto; }
+            #app-container { height: auto; min-height: 100vh; overflow-y: auto; }
+            .top-bar { padding: 12px 16px; }
+            .content-area { padding: 12px 16px; overflow-y: auto; }
+            .freq-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+            .freq31-grid { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+            .fx-sub-panel { padding: 12px; gap: 10px; flex-direction: column; align-items: stretch; }
+            #reverb-only-params, #filter-only-params { flex-direction: column; align-items: stretch; width: 100%; flex: none !important; gap: 10px; }
+            .slider-group, .mixer-panel { min-width: 0; width: 100%; flex: none !important; }
+            .dashboard-container { flex-direction: column; height: auto; }
+            .score-table { font-size: 0.9em; }
+            .score-table th, .score-table td { padding: 10px 6px; }
+        }
     </style>
 </head>
 <body>
@@ -112,7 +126,7 @@
         </div>
 
         <div id="group-test-view">
-            <div id="view-title" style="color: #8b5cf6;">Live Group Test : Lobby</div>
+            <div id="group-view-title" style="color: #8b5cf6;">Live Group Test : Lobby</div>
             <div class="dashboard-container">
                 <div class="dashboard-left">
                     <h3 style="margin-top:0; color:#475569; margin-bottom: 20px;">SCAN TO JOIN</h3>
@@ -159,10 +173,10 @@
                 <div id="fx-param-panel" class="fx-sub-panel" style="display:flex;">
                     <div id="reverb-only-params" style="display: flex; gap: 15px; flex: 2; align-items: center;">
                         <div style="display:flex; gap:6px; flex:1;">
-                            <button id="btn-rev-room" class="btn active" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setReverbType('room')">ROOM</button>
-                            <button id="btn-rev-chamber" class="btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setReverbType('chamber')">CHMBR</button>
-                            <button id="btn-rev-plate" class="btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setReverbType('plate')">PLATE</button>
-                            <button id="btn-rev-hall" class="btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setReverbType('hall')">HALL</button>
+                            <button id="btn-rev-room" class="btn rev-type-btn active" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setReverbType('room')">ROOM</button>
+                            <button id="btn-rev-chamber" class="btn rev-type-btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setReverbType('chamber')">CHMBR</button>
+                            <button id="btn-rev-plate" class="btn rev-type-btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setReverbType('plate')">PLATE</button>
+                            <button id="btn-rev-hall" class="btn rev-type-btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setReverbType('hall')">HALL</button>
                         </div>
                         <div style="display: flex; flex-direction: column; gap: 8px; flex: 1;">
                             <div class="slider-group"><label>Pre-Delay</label><input type="range" id="slider-predelay" min="0" max="200" value="30" oninput="syncParam('predelay', this.value)"><div class="slider-value" id="val-predelay">30 ms</div></div>
@@ -171,11 +185,11 @@
                     </div>
                     <div id="filter-only-params" style="display: none; gap: 15px; flex: 2; align-items: center;">
                         <div style="display:flex; gap:6px; flex:1;">
-                            <button id="btn-fil-hpf" class="btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setFilterType('hpf')">HPF</button>
-                            <button id="btn-fil-lpf" class="btn active" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setFilterType('lpf')">LPF</button>
-                            <button id="btn-fil-bpf" class="btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setFilterType('bpf')">BPF</button>
+                            <button id="btn-fil-hpf" class="btn fil-type-btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setFilterType('hpf')">HPF</button>
+                            <button id="btn-fil-lpf" class="btn fil-type-btn active" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setFilterType('lpf')">LPF</button>
+                            <button id="btn-fil-bpf" class="btn fil-type-btn" style="flex:1; padding:10px 5px; font-size:0.8em; border-width:1px;" onclick="setFilterType('bpf')">BPF</button>
                         </div>
-                        <div class="slider-group" style="flex: 1;"><label>Cutoff</label><input type="range" id="slider-filfreq" min="20" max="20000" value="1000" oninput="syncParam('filfreq', this.value)"><div class="slider-value" id="val-filfreq" style="width: 70px;">1000 Hz</div></div>
+                        <div class="slider-group" style="flex: 1;"><label>Cutoff</label><input type="range" id="slider-filfreq" min="20" max="20000" value="1000" oninput="syncParam('filfreq', this.value)"><div class="slider-value" id="val-filfreq" style="min-width: 74px;">1000 Hz</div></div>
                     </div>
                     <div class="slider-group mixer-panel"><label style="color:var(--primary-color);">🎛️ FX MIX</label><input type="range" id="slider-fxmix" min="0" max="100" value="30" oninput="syncParam('mix', this.value)"><div class="slider-value" id="val-fxmix">30 %</div></div>
                 </div>
@@ -208,10 +222,10 @@
 
         <div class="settings-group">
             <div class="settings-label">Global FX Setup</div>
-            <div class="row" style="align-items: center; margin-bottom: 10px;"><span style="font-weight: 800; font-size: 0.85em; width: 100px; color: #475569;">FX Mix</span><input type="range" id="set-mix" min="0" max="100" value="30" oninput="syncParam('mix', this.value)" style="flex:1; cursor: pointer; accent-color: var(--primary-color);"><span id="set-val-mix" style="font-weight: 800; color: var(--primary-color); width: 50px; text-align: right; font-size: 0.9em;">30 %</span></div>
-            <div class="row" style="align-items: center; margin-bottom: 10px;"><span style="font-weight: 800; font-size: 0.85em; width: 100px; color: #475569;">Pre-Delay</span><input type="range" id="set-predelay" min="0" max="200" value="30" oninput="syncParam('predelay', this.value)" style="flex:1; cursor: pointer; accent-color: var(--primary-color);"><span id="set-val-predelay" style="font-weight: 800; color: var(--primary-color); width: 50px; text-align: right; font-size: 0.9em;">30 ms</span></div>
-            <div class="row" style="align-items: center; margin-bottom: 10px;"><span style="font-weight: 800; font-size: 0.85em; width: 100px; color: #475569;">Rev Time</span><input type="range" id="set-revtime" min="0.1" max="5.0" step="0.1" value="2.5" oninput="syncParam('revtime', this.value)" style="flex:1; cursor: pointer; accent-color: var(--primary-color);"><span id="set-val-revtime" style="font-weight: 800; color: var(--primary-color); width: 50px; text-align: right; font-size: 0.9em;">2.5 s</span></div>
-            <div class="row" style="align-items: center;"><span style="font-weight: 800; font-size: 0.85em; width: 100px; color: #475569;">Cutoff Freq</span><input type="range" id="set-filfreq" min="20" max="20000" value="1000" oninput="syncParam('filfreq', this.value)" style="flex:1; cursor: pointer; accent-color: var(--primary-color);"><span id="set-val-filfreq" style="font-weight: 800; color: var(--primary-color); width: 60px; text-align: right; font-size: 0.9em;">1000 Hz</span></div>
+            <div class="row" style="align-items: center; margin-bottom: 10px;"><span style="font-weight: 800; font-size: 0.85em; width: 100px; color: #475569;">FX Mix</span><input type="range" id="set-mix" min="0" max="100" value="30" oninput="syncParam('mix', this.value)" style="flex:1; cursor: pointer; accent-color: var(--primary-color);"><span id="set-val-mix" style="font-weight: 800; color: var(--primary-color); min-width: 68px; white-space: nowrap; flex-shrink: 0; text-align: right; font-size: 0.9em;">30 %</span></div>
+            <div class="row" style="align-items: center; margin-bottom: 10px;"><span style="font-weight: 800; font-size: 0.85em; width: 100px; color: #475569;">Pre-Delay</span><input type="range" id="set-predelay" min="0" max="200" value="30" oninput="syncParam('predelay', this.value)" style="flex:1; cursor: pointer; accent-color: var(--primary-color);"><span id="set-val-predelay" style="font-weight: 800; color: var(--primary-color); min-width: 68px; white-space: nowrap; flex-shrink: 0; text-align: right; font-size: 0.9em;">30 ms</span></div>
+            <div class="row" style="align-items: center; margin-bottom: 10px;"><span style="font-weight: 800; font-size: 0.85em; width: 100px; color: #475569;">Rev Time</span><input type="range" id="set-revtime" min="0.1" max="5.0" step="0.1" value="2.5" oninput="syncParam('revtime', this.value)" style="flex:1; cursor: pointer; accent-color: var(--primary-color);"><span id="set-val-revtime" style="font-weight: 800; color: var(--primary-color); min-width: 68px; white-space: nowrap; flex-shrink: 0; text-align: right; font-size: 0.9em;">2.5 s</span></div>
+            <div class="row" style="align-items: center;"><span style="font-weight: 800; font-size: 0.85em; width: 100px; color: #475569;">Cutoff Freq</span><input type="range" id="set-filfreq" min="20" max="20000" value="1000" oninput="syncParam('filfreq', this.value)" style="flex:1; cursor: pointer; accent-color: var(--primary-color);"><span id="set-val-filfreq" style="font-weight: 800; color: var(--primary-color); min-width: 68px; white-space: nowrap; flex-shrink: 0; text-align: right; font-size: 0.9em;">1000 Hz</span></div>
         </div>
 
         <div class="settings-group">
@@ -324,9 +338,9 @@
     let sequenceTimer = null, isPlaying = false, currentTestQuestion = 0, isTestCompleted = false, isExamRunning = false; 
     let fileStartTime = 0, waveformCanvas = document.createElement('canvas'); waveformCanvas.width = 1000; waveformCanvas.height = 300;
     let currentEffectNode = null, dryGainNode = null, wetGainNode = null, fxInputNode = null, currentLFOs = []; 
-    let activeFxCategory = 'reverb', activeReverbType = 'hall', activeFilterType = 'lpf', filterFreq = 1000;
+    let activeFxCategory = 'reverb', activeReverbType = 'room', activeFilterType = 'lpf', filterFreq = 1000;
     let revPreDelayMs = 30, revTimeSec = 2.5, isFxBypassed = false; 
-    let rtaBars = new Array(50).fill(5), studentScores = {}, isGroupMode = false; 
+    let rtaBars = new Array(50).fill(5), studentScores = {}, isGroupMode = false, trackLoadToken = 0; 
 
     // ★ 확실한 에러 핸들링과 직관적인 비밀번호 알림 ★
     async function checkPassword() {
@@ -346,7 +360,14 @@
         }
     }
 
-    function setRangeMode(mode, btn) { currentRangeMode = mode; document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+    function setRangeMode(mode, btn) {
+        currentRangeMode = mode;
+        document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (document.getElementById('app-view').style.display === 'flex' && (currentQuizCategory === 'eq' || currentQuizCategory === 'sine10')) {
+            init(currentMode, currentQuizCategory, totalTestQuestions);
+        }
+    }
     function broadcastScores() { if (isGroupMode && db) { let scorePayload = {}; for(let s in studentScores) { scorePayload[s] = { correct: studentScores[s], total: totalTestQuestions }; } db.ref('room/' + currentRoomPin + '/scores').set(scorePayload); db.ref('room/' + currentRoomPin + '/status').set('finished'); } }
     function gradeCurrentQuestion(correctAnswer) { if (!isGroupMode || !db) return; for(let s in currentAnswers) { if(currentAnswers[s] == correctAnswer) { studentScores[s] = (studentScores[s] || 0) + 1; } else { studentScores[s] = studentScores[s] || 0; } } currentAnswers = {}; db.ref('room/' + currentRoomPin + '/answers').remove(); }
     function resetClassroom() { if(confirm("This will erase all current data and reset the classroom. Continue?")) { if (db) db.ref('room/' + currentRoomPin).remove(); location.reload(); } }
@@ -383,13 +404,22 @@
     function updateGainSettings() { if (currentEqMode === 'mix') { targetGain = currentGainAmount; } else { targetGain = currentEqMode === 'boost' ? currentGainAmount : -currentGainAmount; } if (masterGain) masterGain.gain.value = (currentEqMode === 'boost' || currentEqMode === 'mix') && currentGainAmount === 12 ? 0.15 : 0.3; if (currentMode === 'listen' && currentListenFreq && biquadFilter && currentQuizCategory.startsWith('eq')) { biquadFilter.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.02); } }
     function setEqMode(mode, btn) { currentEqMode = mode; document.querySelectorAll('.eq-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); updateGainSettings(); }
     function setGainAmount(amount, btn) { currentGainAmount = amount; document.querySelectorAll('.gain-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); updateGainSettings(); }
-    function setSource(type) { document.querySelectorAll('#btn-src-pn, #btn-src-file, #btn-src-track').forEach(b => b.classList.remove('active')); document.getElementById('track-input-group').style.display = 'none'; if(type === 'pn') { document.getElementById('btn-src-pn').classList.add('active'); customBuffer = null; document.getElementById('file-name').innerText = "Pink Noise"; } else if(type === 'file') { document.getElementById('btn-src-file').classList.add('active'); document.getElementById('file-input').click(); } else if (type === 'track') { document.getElementById('btn-src-track').classList.add('active'); document.getElementById('track-input-group').style.display = 'block'; } }
-    function handleFileUpload(event) { const file = event.target.files[0]; if (!file) { setSource('pn'); return; } document.getElementById('file-name').innerText = file.name; const reader = new FileReader(); reader.onload = function(e) { audioCtx.decodeAudioData(e.target.result, function(buffer) { customBuffer = buffer; fileStartTime = 0; document.getElementById('file-name').innerText = "Loaded: " + file.name.substring(0, 20); renderWaveform(); }); }; reader.readAsArrayBuffer(file); }
-    async function loadTrack(trackNum) { if (!audioCtx) return; if (audioCtx.state === 'suspended') await audioCtx.resume(); const url = `https://supercan777.github.io/Ear-Training/${trackNum}.mp3`; document.getElementById('file-name').innerText = `Loading Track ${trackNum}...`; try { const response = await fetch(url); if(!response.ok) throw new Error("File not found"); const arrayBuffer = await response.arrayBuffer(); customBuffer = await audioCtx.decodeAudioData(arrayBuffer); fileStartTime = 0; document.getElementById('file-name').innerText = `Loaded: Track ${trackNum}`; renderWaveform(); } catch (error) { alert(`'${trackNum}.mp3' 파일을 찾을 수 없습니다.`); document.getElementById('file-name').innerText = "Load Failed"; setSource('pn'); } }
+    function setSource(type) { trackLoadToken++; document.querySelectorAll('#btn-src-pn, #btn-src-file, #btn-src-track').forEach(b => b.classList.remove('active')); document.getElementById('track-input-group').style.display = 'none'; if(type === 'pn') { document.getElementById('btn-src-pn').classList.add('active'); customBuffer = null; document.getElementById('file-name').innerText = "Pink Noise"; } else if(type === 'file') { document.getElementById('btn-src-file').classList.add('active'); document.getElementById('file-input').click(); } else if (type === 'track') { document.getElementById('btn-src-track').classList.add('active'); document.getElementById('track-input-group').style.display = 'block'; } }
+    function handleFileUpload(event) { const myToken = ++trackLoadToken; const file = event.target.files[0]; if (!file) { setSource('pn'); return; } document.getElementById('file-name').innerText = file.name; const reader = new FileReader(); reader.onload = function(e) { audioCtx.decodeAudioData(e.target.result, function(buffer) { if (myToken !== trackLoadToken) return; customBuffer = buffer; fileStartTime = 0; document.getElementById('file-name').innerText = "Loaded: " + file.name.substring(0, 20); renderWaveform(); }); }; reader.readAsArrayBuffer(file); }
+    async function loadTrack(trackNum) { if (!audioCtx) return; const myToken = ++trackLoadToken; if (audioCtx.state === 'suspended') await audioCtx.resume(); if (myToken !== trackLoadToken) return; const url = `https://supercan777.github.io/Ear-Training/${trackNum}.mp3`; document.getElementById('file-name').innerText = `Loading Track ${trackNum}...`; try { const response = await fetch(url); if(!response.ok) throw new Error("File not found"); const arrayBuffer = await response.arrayBuffer(); if (myToken !== trackLoadToken) return; const decoded = await audioCtx.decodeAudioData(arrayBuffer); if (myToken !== trackLoadToken) return; customBuffer = decoded; fileStartTime = 0; document.getElementById('file-name').innerText = `Loaded: Track ${trackNum}`; renderWaveform(); } catch (error) { if (myToken !== trackLoadToken) return; alert(`'${trackNum}.mp3' 파일을 찾을 수 없습니다.`); document.getElementById('file-name').innerText = "Load Failed"; setSource('pn'); } }
 
     function init(mode, category = 'eq', testQs = testQuestionCount) { 
         stopAudio(); document.getElementById('main-menu').style.display = 'none'; document.getElementById('sub-menu').style.display = 'none'; document.getElementById('test-type-menu').style.display = 'none'; document.getElementById('group-test-view').style.display = 'none'; document.getElementById('app-view').style.display = 'flex';
         currentMode = mode; currentQuizCategory = category; totalTestQuestions = testQs; isPracticeActive = false; isExamRunning = false;
+        testAnswers = []; testGains = []; isTestCompleted = false; currentTestQuestion = 0; currentPracticeAnswer = null;
+        updateGainSettings();
+        if (category === 'fx' && mode === 'listen' && !['reverb', 'tremolo', 'distortion', 'filter'].includes(activeFxCategory)) {
+            activeFxCategory = 'reverb';
+            document.querySelectorAll('.fx-categories .btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('btn-cat-reverb').classList.add('active');
+            document.getElementById('reverb-only-params').style.display = 'flex';
+            document.getElementById('filter-only-params').style.display = 'none';
+        }
         
         let rangeText = currentRangeMode === 'all' ? 'All' : (currentRangeMode === 'low' ? 'Low' : (currentRangeMode === 'mid' ? 'Mid' : 'High'));
         let catText = '';
@@ -622,7 +652,7 @@
     function showAnswers(mode = 'top') {
         const display = document.getElementById('answer-display');
         if (currentMode === 'test' && testAnswers.length > 0) {
-            let answersHtml = testAnswers.map((ans, i) => { let text = currentQuizCategory.startsWith('eq') ? `${ans} Hz (${testGains[i] > 0 ? '+' : ''}${testGains[i]}dB)` : (currentQuizCategory.startsWith('sine') ? `${ans} Hz` : ans.toUpperCase()); return `<div style="padding:4px 0;">Q${i+1}: <span style="color:#ffeb3b; font-weight:900;">${text}</span></div>`; }).join('');
+            let answersHtml = testAnswers.map((ans, i) => { let text = currentQuizCategory.startsWith('eq') ? `${ans} Hz (${testGains[i] > 0 ? '+' : ''}${testGains[i]}dB)` : (currentQuizCategory.startsWith('sine') ? `${ans} Hz` : String(ans).toUpperCase()); return `<div style="padding:4px 0;">Q${i+1}: <span style="color:#ffeb3b; font-weight:900;">${text}</span></div>`; }).join('');
 
             if (isGroupMode) {
                 broadcastScores(); let scoreHtml = "";
@@ -639,7 +669,7 @@
                     sortedStudents.forEach(s => { let correct = studentScores[s]; let total = totalTestQuestions; let pct = Math.round((correct / total) * 100); scoreHtml += `<tr><td style="color:#94a3b8;">${rank}</td><td>${s}</td><td>${correct} / ${total}</td><td style="color:var(--primary-color);">${pct}%</td></tr>`; rank++; });
                     scoreHtml += `</table>`;
                 }
-                display.innerHTML = `<div style="display:flex; gap: 40px; text-align: left; width: 100%; max-width: 900px; justify-content: center; max-height: 90%; overflow-y: auto;"><div style="flex: 1;"><div style="color: #94a3b8; margin-bottom: 15px; font-weight: 800; letter-spacing: 1px;">[ EXAM ANSWERS ]</div><div style="font-size: 1.2em; line-height: 1.6;">${answersHtml}</div></div><div style="flex: 1; background: white; padding: 20px 30px; border-radius: 16px; color: #1e293b; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow-y: auto;">${scoreHtml}</div></div>`;
+                display.innerHTML = `<div style="display:flex; gap: 40px; text-align: left; width: 100%; max-width: 900px; justify-content: center; max-height: 90%; overflow-y: auto; box-sizing: border-box; flex-wrap: wrap;"><div style="flex: 1;"><div style="color: #94a3b8; margin-bottom: 15px; font-weight: 800; letter-spacing: 1px;">[ EXAM ANSWERS ]</div><div style="font-size: 1.2em; line-height: 1.6;">${answersHtml}</div></div><div style="flex: 1; min-width: 0; overflow-x: auto; background: white; padding: 20px 30px; border-radius: 16px; color: #1e293b; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow-y: auto;">${scoreHtml}</div></div>`;
             } else {
                 display.innerHTML = `<div style="font-size: 1.1em; color: #94a3b8; margin-bottom: 20px; letter-spacing: 1px;">[ EXAM ANSWERS ]</div> <div style="font-size: 1.2em; line-height: 1.6; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 40px; text-align: left;"> ${answersHtml} </div>`; 
             }
@@ -697,6 +727,7 @@
     function startAudioSource() {
         if (!audioCtx) return; 
         if (currentQuizCategory.startsWith('sine')) { activeSource = audioCtx.createOscillator(); activeSource.type = 'sine'; activeSource.frequency.value = targetSineFreq; let sineGain = audioCtx.createGain(); sineGain.gain.value = 0; activeSource.connect(sineGain); sineGain.connect(masterGain); masterGain.gain.value = 0.15; activeSource.start(); sineGain.gain.linearRampToValueAtTime(1.0, audioCtx.currentTime + 0.05); activeSource.gainNode = sineGain; isPlaying = true; return; }
+        updateGainSettings();
         activeSource = audioCtx.createBufferSource();
         if (customBuffer) activeSource.buffer = customBuffer; else { const bufferSize = audioCtx.sampleRate * 10; const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate); const output = noiseBuffer.getChannelData(0); let b0=0, b1=0, b2=0, b3=0, b4=0, b5=0, b6=0; for (let i = 0; i < bufferSize; i++) { let white = Math.random() * 2 - 1; b0 = 0.99886 * b0 + white * 0.0555179; b1 = 0.99332 * b1 + white * 0.0750759; b2 = 0.96900 * b2 + white * 0.1538520; b3 = 0.86650 * b3 + white * 0.3104856; b4 = 0.55000 * b4 + white * 0.5329522; b5 = -0.7616 * b5 - white * 0.0168980; output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11; b6 = white * 0.115926; } activeSource.buffer = noiseBuffer; }
         activeSource.loop = true; if (!dryGainNode) { dryGainNode = audioCtx.createGain(); wetGainNode = audioCtx.createGain(); fxInputNode = audioCtx.createGain(); dryGainNode.connect(masterGain); wetGainNode.connect(masterGain); }
@@ -710,7 +741,7 @@
 
     function stopAudio() {
         clearTimeout(sequenceTimer);
-        if (activeSource) { if (activeSource.gainNode) { activeSource.gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.05); setTimeout(() => { try { activeSource.stop(); activeSource.disconnect(); } catch(e){} activeSource = null; }, 50); } else { try { activeSource.stop(); activeSource.disconnect(); } catch(e) {} activeSource = null; } }
+        if (activeSource) { const src = activeSource; activeSource = null; if (src.gainNode) { src.gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.05); setTimeout(() => { try { src.stop(); src.disconnect(); } catch(e){} }, 50); } else { try { src.stop(); src.disconnect(); } catch(e) {} } }
         isPlaying = false; document.getElementById('status').innerText = "STOPPED";
         if (currentMode === 'listen') { document.querySelectorAll('.freq-item').forEach(b => b.classList.remove('active')); currentListenFreq = null; }
     }
