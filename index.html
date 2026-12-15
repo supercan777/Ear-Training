@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#4A90E2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.svg">
     <title>Ear Training - Student Edition (Pro)</title>
     <style>
         :root {
@@ -19,7 +25,7 @@
 
         body { 
             margin: 0; 
-            min-height: 100vh; 
+            min-height: 100vh; min-height: 100dvh; 
             font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; 
             background: var(--bg-color); 
             color: var(--text-color); 
@@ -31,7 +37,7 @@
             width: 100%; 
             max-width: 500px; 
             background: var(--surface-color); 
-            min-height: 100vh; 
+            min-height: 100vh; min-height: 100dvh; 
             display: flex; 
             flex-direction: column; 
             position: relative; 
@@ -39,7 +45,7 @@
             overflow-x: hidden;
         }
 
-        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 20px 25px; border-bottom: 1px solid var(--border-color); background: var(--surface-color); z-index: 10;}
+        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 20px 25px; padding-top: calc(20px + env(safe-area-inset-top)); border-bottom: 1px solid var(--border-color); background: var(--surface-color); z-index: 10;}
         .top-bar-titles { display: flex; flex-direction: column; }
         .top-bar h2 { margin: 0; font-size: 1.4em; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; }
         .top-bar p { margin: 2px 0 0 0; color: var(--primary-color); font-size: 0.75em; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;}
@@ -47,7 +53,7 @@
         #settings-trigger { font-size: 0.85em; font-weight: 800; letter-spacing: 1px; cursor: pointer; color: #94a3b8; transition: all 0.3s ease; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; text-transform: uppercase; }
         #settings-trigger:hover { color: var(--primary-color); border-color: var(--primary-color); background: #eff6ff; }
 
-        .content-area { padding: 25px; display: flex; flex-direction: column; flex: 1; overflow-y: auto; }
+        .content-area { padding: 25px; padding-bottom: calc(25px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; flex: 1; overflow-y: auto; }
         
         .mega-btn {
             width: 100%;
@@ -678,14 +684,28 @@
     }
 
     // --- 퀴즈/테스트 로직 ---
+
+    function recordPracticeResult(correct) {
+        try {
+            const key = 'earTrainingPracticeStats';
+            const stats = JSON.parse(localStorage.getItem(key) || '{"total":0,"correct":0}');
+            stats.total += 1; if (correct) stats.correct += 1;
+            stats.last = new Date().toISOString();
+            localStorage.setItem(key, JSON.stringify(stats));
+            return stats;
+        } catch (e) { return null; }
+    }
+
     function handleQuizAnswer(answer) {
         if (currentMode !== 'practice' || !isPracticeActive) { if (currentMode === 'practice') alert("Please press 'START QUIZ' first."); return; }
         stopAudio(); isPracticeActive = false; const display = document.getElementById('answer-display');
         let targetText = currentQuizCategory === 'eq' ? `${currentPracticeAnswer} Hz (${currentQuestionGain > 0 ? '+' : ''}${currentQuestionGain}dB)` : (currentQuizCategory === 'sine' ? `${currentPracticeAnswer} Hz` : currentPracticeAnswer.toUpperCase());
         let userText = (currentQuizCategory === 'eq' || currentQuizCategory === 'sine') ? `${answer} Hz` : answer.toUpperCase();
 
-        if (answer === currentPracticeAnswer) { display.innerHTML = `<span style="color:var(--success-color); font-size:1.4em;">Correct!</span><br><span style="font-size:1.8em;">${targetText}</span>`; } 
-        else { display.innerHTML = `<span style="color:var(--danger-color); font-size:1.4em;">Incorrect!</span><br><span style="font-size:1.2em;">Answer: <span style="color:#ffeb3b; font-weight:900;">${targetText}</span></span><br><span style="font-size:0.8em; color:#94a3b8;">(Your choice: ${userText})</span>`; }
+        const stats = recordPracticeResult(answer === currentPracticeAnswer);
+        const statsHtml = stats ? `<br><span style="font-size:0.85em; color:#94a3b8;">Practice record: ${stats.correct} / ${stats.total} (${Math.round(stats.correct / stats.total * 100)}%)</span>` : '';
+        if (answer === currentPracticeAnswer) { display.innerHTML = `<span style="color:var(--success-color); font-size:1.4em;">Correct!</span><br><span style="font-size:1.8em;">${targetText}</span>${statsHtml}`; }
+        else { display.innerHTML = `<span style="color:var(--danger-color); font-size:1.4em;">Incorrect!</span><br><span style="font-size:1.2em;">Answer: <span style="color:#ffeb3b; font-weight:900;">${targetText}</span></span><br><span style="font-size:0.8em; color:#94a3b8;">(Your choice: ${userText})</span>${statsHtml}`; }
         display.style.display = 'flex'; document.getElementById('status').innerText = "Quiz Completed.";
         document.getElementById('action-btns').innerHTML = `<button class="btn primary" onclick="runPractice()">NEXT QUESTION</button> <button class="btn" onclick="listenPracticeAgain()">LISTEN AGAIN</button>`;
     }
