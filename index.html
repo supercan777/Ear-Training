@@ -132,6 +132,7 @@
         .settings-group { margin-bottom: 25px; }
         .settings-label { margin-bottom: 10px; font-size: 0.8em; color: #94a3b8; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;}
         .row { display: flex; gap: 8px; }
+            button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 2px; }
     </style>
 </head>
 <body>
@@ -147,7 +148,7 @@
         <button class="btn primary" onclick="checkPassword()" style="width: 80%; max-width: 300px; font-size: 1.1em; padding: 18px;">START APP</button>
     </div>
 
-    <div class="top-bar">
+    <div class="top-bar" id="main-topbar" inert aria-hidden="true">
         <div class="top-bar-titles">
             <h2>Ear Training</h2>
             <p>Student Edition</p>
@@ -155,7 +156,7 @@
         <div id="settings-trigger" onclick="toggleSettings()">SETTINGS</div>
     </div>
 
-    <div class="content-area">
+    <div class="content-area" id="main-content" inert aria-hidden="true">
         
         <!-- STEP 1: 메인 모드 선택 -->
         <div id="main-menu" style="display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; gap:20px;">
@@ -475,6 +476,7 @@
     async function checkPassword() {
         if (await sha256Hex(document.getElementById('pw-input').value) === "0a0667865bc17f9d624bcf11088057bbab46336e7dae65f3d5366f4f7a18333e") { 
             document.getElementById('auth-overlay').style.display = 'none';
+            ['main-topbar', 'main-content'].forEach(function(id) { const el = document.getElementById(id); if (el) { el.inert = false; el.removeAttribute('aria-hidden'); } });
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 masterGain = audioCtx.createGain(); updateGainSettings(); masterGain.connect(audioCtx.destination);

@@ -79,6 +79,7 @@
             .score-table { font-size: 0.9em; }
             .score-table th, .score-table td { padding: 10px 6px; }
         }
+            button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 2px; }
     </style>
 </head>
 <body>
@@ -94,7 +95,7 @@
         <button class="btn primary" onclick="checkPassword()" style="width: 80%; max-width: 320px; font-size: 1.1em; padding: 20px; flex: none;">START APP</button>
     </div>
 
-    <div class="top-bar">
+    <div class="top-bar" id="main-topbar" inert aria-hidden="true">
         <div class="top-bar-titles">
             <h2>Ear Training</h2>
             <p>Classroom</p>
@@ -102,7 +103,7 @@
         <div id="settings-trigger" onclick="toggleSettings()">⚙️ SETTINGS</div>
     </div>
 
-    <div class="content-area">
+    <div class="content-area" id="main-content" inert aria-hidden="true">
         
         <div id="main-menu" style="display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; gap:20px;">
             <button class="mega-btn" onclick="selectMainMenu('practice')">PRACTICE (Single)</button>
@@ -375,6 +376,7 @@
         const pw = document.getElementById('pw-input').value.trim();
         if (await sha256Hex(pw) === "71ceeaa85324a115f09afe0501e6cb7790f000be64e91e7f62aa45256155082a") { 
             document.getElementById('auth-overlay').style.display = 'none';
+            ['main-topbar', 'main-content'].forEach(function(id) { const el = document.getElementById(id); if (el) { el.inert = false; el.removeAttribute('aria-hidden'); } });
             try {
                 if (!audioCtx) {
                     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
