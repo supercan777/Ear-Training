@@ -132,10 +132,10 @@
                 <div class="dashboard-left">
                     <h3 style="margin-top:0; color:#475569; margin-bottom: 20px;">SCAN TO JOIN</h3>
                     <div style="display:flex; align-items:center; justify-content:center; font-weight:800; color:#94a3b8; margin-bottom:15px;">
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://supercan777.github.io/Ear-Training/student.html?v=8" alt="Student QR Code" style="width: 200px; height: 200px; border-radius: 12px; border: 4px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                        <img id="student-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://supercan777.github.io/Ear-Training/student.html?v=8" alt="Student QR Code" style="width: 200px; height: 200px; border-radius: 12px; border: 4px solid white; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
                     </div>
                     <p style="margin:0; color:#94a3b8; font-weight:800; text-transform:uppercase;">Room PIN</p>
-                    <p style="font-size:3em; font-weight:900; color:var(--primary-color); letter-spacing:5px; margin:0;">7734</p>
+                    <p id="room-pin-display" style="font-size:3em; font-weight:900; color:var(--primary-color); letter-spacing:5px; margin:0;">----</p>
                 </div>
                 <div class="dashboard-right">
                     <div class="student-counter">
@@ -292,7 +292,16 @@
     });
 
     let db = null;
-    const currentRoomPin = "7734"; 
+    (function showRoomPin() {
+        const pinEl = document.getElementById('room-pin-display');
+        if (pinEl) pinEl.textContent = currentRoomPin;
+        const qrEl = document.getElementById('student-qr');
+        if (qrEl) {
+            const studentUrl = 'https://supercan777.github.io/Ear-Training/student.html?pin=' + currentRoomPin;
+            qrEl.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(studentUrl);
+        }
+    })();
+    const currentRoomPin = String(Math.floor(1000 + Math.random() * 9000)); // 수업(페이지 로드)마다 새 PIN 
     let currentAnswers = {};
 
     try {

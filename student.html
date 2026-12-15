@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
@@ -32,8 +32,10 @@
     <!-- LOGIN SCREEN -->
     <div id="login-box" class="box">
         <h2>Join Classroom</h2>
-        <input type="text" id="pin" placeholder="Room PIN (ex. 7734)" value="7734" readonly>
-        <input type="text" id="name" placeholder="Enter your nickname">
+        <label for="pin" style="font-weight:800; color:#64748b;">Room PIN</label>
+        <input type="text" id="pin" placeholder="Room PIN" inputmode="numeric" autocomplete="off">
+        <label for="name" style="font-weight:800; color:#64748b;">Nickname</label>
+        <input type="text" id="name" placeholder="Enter your nickname" maxlength="20" autocomplete="off">
         <button class="btn" onclick="joinRoom()">JOIN</button>
     </div>
 
@@ -192,17 +194,37 @@
         let currentStatus = 'lobby';
         let currentMode = 'eq-all';
 
-        function joinRoom() {
-            roomPin = document.getElementById('pin').value;
+        // QR 링크(?pin=1234)로 들어오면 PIN 자동 입력
+        (function prefillPin() {
+            const pin = new URLSearchParams(location.search).get('pin');
+            if (pin) document.getElementById('pin').value = pin;
+        })();
+        document.getElementById('name').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') joinRoom();
+        });
+
+        async function joinRoom() {
+            roomPin = document.getElementById('pin').value.trim();
             studentName = document.getElementById('name').value.trim();
-            if(!roomPin || !studentName) return alert("Please enter your nickname!");
-            
+            if(!roomPin) return alert("Please enter the Room PIN!");
+            if(!studentName) return alert("Please enter your nickname!");
+            if (/[.$#[\]/]/.test(studentName)) return alert("Nickname cannot contain . $ # [ ] / characters.");
+
             if (!db) {
                 alert("Error: Firebase configuration is missing or invalid.");
                 return;
             }
 
-            db.ref('room/' + roomPin + '/students/' + studentName).set("connected");
+            try {
+                const existing = await db.ref('room/' + roomPin + '/students/' + studentName).once('value');
+                if (existing.exists()) return alert("That nickname is already in use. Please choose another one.");
+                const myRef = db.ref('room/' + roomPin + '/students/' + studentName);
+                await myRef.set("connected");
+                myRef.onDisconnect().remove();
+            } catch (e) {
+                console.error("Join failed:", e);
+                return alert("Could not join. Check your connection and try again.");
+            }
             
             document.getElementById('login-box').style.display = 'none';
             document.getElementById('lobby-box').style.display = 'block';
@@ -220,12 +242,17 @@
             db.ref('room/' + roomPin + '/questionInfo').on('value', (snap) => {
                 const qInfo = snap.val();
                 if (qInfo) {
-                    document.getElementById('q-info').innerHTML = `
-                        <div style="display: flex; justify-content: center; align-items: baseline; position: relative;">
-                            <span style="font-size: 3.5em; font-weight: 900; color: #0f172a; letter-spacing: -1px; line-height: 1;">${qInfo.current}</span>
-                            <span style="position: absolute; right: 5px; bottom: 5px; font-size: 1.4em; font-weight: 700; color: #94a3b8;">/ ${qInfo.total}</span>
-                        </div>
-                    `;
+                    const qBox = document.getElementById('q-info');
+                    qBox.textContent = '';
+                    const qWrap = document.createElement('div');
+                    qWrap.style.cssText = 'display: flex; justify-content: center; align-items: baseline; position: relative;';
+                    const qCur = document.createElement('span');
+                    qCur.style.cssText = 'font-size: 3.5em; font-weight: 900; color: #0f172a; letter-spacing: -1px; line-height: 1;';
+                    qCur.textContent = qInfo.current;
+                    const qTot = document.createElement('span');
+                    qTot.style.cssText = 'position: absolute; right: 5px; bottom: 5px; font-size: 1.4em; font-weight: 700; color: #94a3b8;';
+                    qTot.textContent = '/ ' + qInfo.total;
+                    qWrap.appendChild(qCur); qWrap.appendChild(qTot); qBox.appendChild(qWrap);
                     document.getElementById('q-info').style.display = 'block';
                     document.querySelectorAll('.ans-btn').forEach(b => b.classList.remove('selected'));
                 } else {
@@ -294,7 +321,7 @@
         function sendAnswer(ans, btnElement) {
             document.querySelectorAll('.ans-btn').forEach(b => b.classList.remove('selected'));
             btnElement.classList.add('selected');
-            db.ref('room/' + roomPin + '/answers/' + studentName).set(ans);
+            db.ref('room/' + roomPin + '/answers/' + studentName).set(ans).catch(function(e) { console.error('Answer failed:', e); alert('Answer could not be sent. Check your connection.'); });
         }
     </script>
 </body>
