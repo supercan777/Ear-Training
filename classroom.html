@@ -301,7 +301,19 @@
             qrEl.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(studentUrl);
         }
     })();
-    const currentRoomPin = String(Math.floor(1000 + Math.random() * 9000)); // 수업(페이지 로드)마다 새 PIN 
+    // 수업마다 새 PIN, 단 새로고침해도 같은 PIN 유지 (탭을 닫으면 초기화)
+    const currentRoomPin = (function() {
+        try {
+            let pin = sessionStorage.getItem('earTrainingRoomPin');
+            if (!pin) {
+                pin = String(Math.floor(1000 + Math.random() * 9000));
+                sessionStorage.setItem('earTrainingRoomPin', pin);
+            }
+            return pin;
+        } catch (e) {
+            return String(Math.floor(1000 + Math.random() * 9000));
+        }
+    })(); 
     let currentAnswers = {};
 
     try {
