@@ -49,8 +49,8 @@
         .full-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: var(--surface-color); z-index:999; display:flex; flex-direction:column; align-items:center; justify-content:center; }
         #pw-input { padding: 18px; border-radius: 14px; border: 1px solid var(--border-color); font-size: 1.2em; background: #f8fafc; text-align: center; margin-bottom: 25px; width: 80%; max-width: 320px; outline: none; }
         #pw-input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 4px rgba(74, 144, 226, 0.15); background: white;}
-        #settings-menu { position: absolute; top: 0; right: -100%; width: 100%; max-width: 450px; height: 100%; background: var(--surface-color); z-index: 150; transition: right 0.3s; padding: 30px; box-shadow: -10px 0 40px rgba(0,0,0,0.08); overflow-y: auto; box-sizing: border-box;}
-        #settings-menu.open { right: 0; }
+        #settings-menu { position: absolute; top: 0; right: -100%; width: 100%; max-width: 450px; height: 100%; background: var(--surface-color); z-index: 150; transition: right 0.3s, visibility 0s linear 0.3s; visibility: hidden; padding: 30px; box-shadow: -10px 0 40px rgba(0,0,0,0.08); overflow-y: auto; box-sizing: border-box;}
+        #settings-menu.open { right: 0; visibility: visible; transition: right 0.3s; }
         .settings-group { margin-bottom: 25px; }
         .settings-label { margin-bottom: 10px; font-size: 0.85em; color: #94a3b8; font-weight: 800; text-transform: uppercase;}
         .row { display: flex; gap: 8px; }
@@ -89,7 +89,8 @@
             <h2 style="margin-bottom: 8px; font-size: 3em; font-weight: 800; color: #0f172a; letter-spacing: -1px;">Ear Training</h2>
             <p style="margin: 0; color: var(--primary-color); font-weight: 800; letter-spacing: 3px; font-size: 1em;">CLASSROOM EDITION</p>
         </div>
-        <input type="password" id="pw-input" placeholder="Enter Password">
+        <label for="pw-input" style="font-weight:800; color:var(--text-muted); margin-bottom:10px;">Password</label>
+        <input type="password" id="pw-input" placeholder="Enter Password" autocomplete="current-password">
         <button class="btn primary" onclick="checkPassword()" style="width: 80%; max-width: 320px; font-size: 1.1em; padding: 20px; flex: none;">START APP</button>
     </div>
 
@@ -199,7 +200,7 @@
     </div>
 
     <!-- 설정 화면 -->
-    <div id="settings-menu">
+    <div id="settings-menu" inert aria-hidden="true">
         <h2 style="margin-top: 0; color: #0f172a; font-size: 1.6em; margin-bottom: 30px;">Settings</h2>
         
         <div class="settings-group">
@@ -307,7 +308,7 @@
                     listEl.innerHTML = '';
                     if(students) {
                         countEl.innerText = Object.keys(students).length;
-                        for(let s in students) listEl.innerHTML += `<span class="student-badge">${s}</span>`;
+                        for(let s in students) { const badge = document.createElement('span'); badge.className = 'student-badge'; badge.textContent = s; listEl.appendChild(badge); }
                     } else {
                         countEl.innerText = 0;
                         listEl.innerHTML = '<span style="color:#94a3b8; font-weight:bold;">Waiting for students to join...</span>';
@@ -343,9 +344,15 @@
     let rtaBars = new Array(50).fill(5), studentScores = {}, isGroupMode = false, trackLoadToken = 0; 
 
     // ★ 확실한 에러 핸들링과 직관적인 비밀번호 알림 ★
+
+    async function sha256Hex(text) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     async function checkPassword() {
         const pw = document.getElementById('pw-input').value.trim();
-        if (pw === "ainstudio") { 
+        if (await sha256Hex(pw) === "71ceeaa85324a115f09afe0501e6cb7790f000be64e91e7f62aa45256155082a") { 
             document.getElementById('auth-overlay').style.display = 'none';
             try {
                 if (!audioCtx) {
@@ -356,7 +363,7 @@
             } catch(e) { console.error("Audio init error:", e); }
             if (db) { try { db.ref('room/' + currentRoomPin).remove(); } catch(e) {} }
         } else {
-            alert("비밀번호가 일치하지 않습니다!\n기본 비밀번호는 'ainstudio' 입니다.\n(소문자로 띄어쓰기 없이 입력해주세요)");
+            alert("비밀번호가 일치하지 않습니다. 다시 확인해 주세요.");
         }
     }
 
@@ -400,7 +407,7 @@
     function createDistortion(ctx) { const inputNode = ctx.createGain(); const outputNode = ctx.createGain(); const driveInput = ctx.createGain(); driveInput.gain.value = 0.8; outputNode.gain.value = 1.0; const distortion = ctx.createWaveShaper(); function makeCurve(amount) { let k = typeof amount === 'number' ? amount : 50; let n_samples = 44100; let curve = new Float32Array(n_samples); let deg = Math.PI / 180; for (let i = 0; i < n_samples; ++i) { let x = i * 2 / n_samples - 1; curve[i] = (3 + k) * x * 20 * deg / (Math.PI + k * Math.abs(x)); } return curve; } distortion.curve = makeCurve(40); distortion.oversample = 'none'; const cabFilter = ctx.createBiquadFilter(); cabFilter.type = 'lowpass'; cabFilter.frequency.value = 4500; inputNode.connect(driveInput); driveInput.connect(distortion); distortion.connect(cabFilter); cabFilter.connect(outputNode); return { input: inputNode, output: outputNode }; }
     function createFilter(ctx, type, freq) { const inputNode = ctx.createGain(); const outputNode = ctx.createGain(); const filter = ctx.createBiquadFilter(); filter.type = type === 'hpf' ? 'highpass' : (type === 'lpf' ? 'lowpass' : 'bandpass'); filter.frequency.value = freq; filter.Q.value = type === 'bpf' ? 2.0 : 0.71; inputNode.connect(filter); filter.connect(outputNode); return { input: inputNode, output: outputNode }; }
 
-    function toggleSettings() { document.getElementById('settings-menu').classList.toggle('open'); }
+    function toggleSettings() { const menu = document.getElementById('settings-menu'); const isOpen = menu.classList.toggle('open'); menu.inert = !isOpen; menu.setAttribute('aria-hidden', String(!isOpen)); }
     function updateGainSettings() { if (currentEqMode === 'mix') { targetGain = currentGainAmount; } else { targetGain = currentEqMode === 'boost' ? currentGainAmount : -currentGainAmount; } if (masterGain) masterGain.gain.value = (currentEqMode === 'boost' || currentEqMode === 'mix') && currentGainAmount === 12 ? 0.15 : 0.3; if (currentMode === 'listen' && currentListenFreq && biquadFilter && currentQuizCategory.startsWith('eq')) { biquadFilter.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.02); } }
     function setEqMode(mode, btn) { currentEqMode = mode; document.querySelectorAll('.eq-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); updateGainSettings(); }
     function setGainAmount(amount, btn) { currentGainAmount = amount; document.querySelectorAll('.gain-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); updateGainSettings(); }
