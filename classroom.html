@@ -385,7 +385,19 @@
         }
     }
     function broadcastScores() { if (isGroupMode && db) { let scorePayload = {}; for(let s in studentScores) { scorePayload[s] = { correct: studentScores[s], total: totalTestQuestions }; } db.ref('room/' + currentRoomPin + '/scores').set(scorePayload); db.ref('room/' + currentRoomPin + '/status').set('finished'); } }
-    function gradeCurrentQuestion(correctAnswer) { if (!isGroupMode || !db) return; for(let s in currentAnswers) { if(currentAnswers[s] == correctAnswer) { studentScores[s] = (studentScores[s] || 0) + 1; } else { studentScores[s] = studentScores[s] || 0; } } currentAnswers = {}; db.ref('room/' + currentRoomPin + '/answers').remove(); }
+    function gradeCurrentQuestion(correctAnswer) {
+        if (!isGroupMode || !db) return;
+        const expectedQ = currentTestQuestion + 1;
+        for (let s in currentAnswers) {
+            const entry = currentAnswers[s];
+            // 답안에 문제 번호가 있으면 현재 문제의 답만 채점 (늦은 답안 제외)
+            const submitted = (entry && typeof entry === 'object') ? entry : { q: expectedQ, a: entry };
+            if (submitted.q !== expectedQ) continue;
+            if (submitted.a == correctAnswer) { studentScores[s] = (studentScores[s] || 0) + 1; }
+            else { studentScores[s] = studentScores[s] || 0; }
+        }
+        currentAnswers = {}; db.ref('room/' + currentRoomPin + '/answers').remove();
+    }
     function resetClassroom() { if(confirm("This will erase all current data and reset the classroom. Continue?")) { if (db) db.ref('room/' + currentRoomPin).remove(); location.reload(); } }
 
     function selectMainMenu(mode) { userSelectedMain = mode; isGroupMode = (mode === 'group'); document.getElementById('main-menu').style.display = 'none'; document.getElementById('sub-menu').style.display = 'flex'; }
