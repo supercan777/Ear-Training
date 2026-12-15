@@ -124,11 +124,11 @@
 
         #settings-menu { 
             position: absolute; top: 0; right: -100%; width: 100%; height: 100%; 
-            background: var(--surface-color); z-index: 150; transition: right 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); 
+            background: var(--surface-color); z-index: 150; transition: right 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), visibility 0s linear 0.3s; visibility: hidden; 
             padding: 25px; box-shadow: -10px 0 40px rgba(0,0,0,0.08); 
             overflow-y: auto; box-sizing: border-box;
         }
-        #settings-menu.open { right: 0; }
+        #settings-menu.open { right: 0; visibility: visible; transition: right 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); }
         .settings-group { margin-bottom: 25px; }
         .settings-label { margin-bottom: 10px; font-size: 0.8em; color: #94a3b8; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;}
         .row { display: flex; gap: 8px; }
@@ -142,7 +142,8 @@
             <h2 style="margin-bottom: 8px; font-size: 2.2em; font-weight: 800; color: #0f172a; letter-spacing: -1px;">Ear Training</h2>
             <p style="margin: 0; color: var(--primary-color); font-weight: 800; letter-spacing: 2px; font-size: 0.85em;">STUDENT EDITION</p>
         </div>
-        <input type="password" id="pw-input" placeholder="Enter Password">
+        <label for="pw-input" style="font-weight:800; color:var(--text-muted); margin-bottom:10px;">Password</label>
+        <input type="password" id="pw-input" placeholder="Enter Password" autocomplete="current-password">
         <button class="btn primary" onclick="checkPassword()" style="width: 80%; max-width: 300px; font-size: 1.1em; padding: 18px;">START APP</button>
     </div>
 
@@ -255,7 +256,7 @@
     </div>
 
     <!-- 설정 화면 -->
-    <div id="settings-menu">
+    <div id="settings-menu" inert aria-hidden="true">
         <h2 style="margin-top: 0; color: #0f172a; font-size: 1.6em; margin-bottom: 30px; font-weight: 800;">Settings</h2>
         
         <div class="settings-group">
@@ -465,8 +466,14 @@
     }
 
     // --- 기본 시스템 ---
+
+    async function sha256Hex(text) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     async function checkPassword() {
-        if (document.getElementById('pw-input').value === "13579") { 
+        if (await sha256Hex(document.getElementById('pw-input').value) === "0a0667865bc17f9d624bcf11088057bbab46336e7dae65f3d5366f4f7a18333e") { 
             document.getElementById('auth-overlay').style.display = 'none';
             if (!audioCtx) {
                 audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -476,7 +483,7 @@
         } else alert("Incorrect password.");
     }
     
-    function toggleSettings() { document.getElementById('settings-menu').classList.toggle('open'); }
+    function toggleSettings() { const menu = document.getElementById('settings-menu'); const isOpen = menu.classList.toggle('open'); menu.inert = !isOpen; menu.setAttribute('aria-hidden', String(!isOpen)); }
     
     function updateGainSettings() {
         if (currentEqMode === 'mix') { targetGain = currentGainAmount; } else { targetGain = currentEqMode === 'boost' ? currentGainAmount : -currentGainAmount; }
