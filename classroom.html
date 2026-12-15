@@ -384,7 +384,7 @@
                 }
                 if (audioCtx.state === 'suspended') await audioCtx.resume();
             } catch(e) { console.error("Audio init error:", e); }
-            if (db) { try { db.ref('room/' + currentRoomPin).remove(); } catch(e) {} }
+            clearRoomData();
         } else {
             alert("비밀번호가 일치하지 않습니다. 다시 확인해 주세요.");
         }
@@ -398,6 +398,15 @@
             init(currentMode, currentQuizCategory, totalTestQuestions);
         }
     }
+
+    // 새 Firebase 규칙에서는 방 전체 삭제가 막혀 있어 하위 항목을 각각 지움
+    function clearRoomData() {
+        if (!db) return;
+        ['students', 'answers', 'scores', 'mode', 'status', 'questionInfo'].forEach(function(key) {
+            db.ref('room/' + currentRoomPin + '/' + key).remove().catch(function() {});
+        });
+    }
+
     function broadcastScores() { if (isGroupMode && db) { let scorePayload = {}; for(let s in studentScores) { scorePayload[s] = { correct: studentScores[s], total: totalTestQuestions }; } db.ref('room/' + currentRoomPin + '/scores').set(scorePayload); db.ref('room/' + currentRoomPin + '/status').set('finished'); } }
     function gradeCurrentQuestion(correctAnswer) {
         if (!isGroupMode || !db) return;
@@ -412,7 +421,7 @@
         }
         currentAnswers = {}; db.ref('room/' + currentRoomPin + '/answers').remove();
     }
-    function resetClassroom() { if(confirm("This will erase all current data and reset the classroom. Continue?")) { if (db) db.ref('room/' + currentRoomPin).remove(); location.reload(); } }
+    function resetClassroom() { if(confirm("This will erase all current data and reset the classroom. Continue?")) { clearRoomData(); location.reload(); } }
 
     function selectMainMenu(mode) { userSelectedMain = mode; isGroupMode = (mode === 'group'); document.getElementById('main-menu').style.display = 'none'; document.getElementById('sub-menu').style.display = 'flex'; }
     function showMainMenu() { document.getElementById('sub-menu').style.display = 'none'; document.getElementById('test-type-menu').style.display = 'none'; document.getElementById('group-test-view').style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; }
