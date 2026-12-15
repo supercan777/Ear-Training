@@ -402,8 +402,14 @@
     // 새 Firebase 규칙에서는 방 전체 삭제가 막혀 있어 하위 항목을 각각 지움
     function clearRoomData() {
         if (!db) return;
-        ['students', 'answers', 'scores', 'mode', 'status', 'questionInfo'].forEach(function(key) {
+        ['mode', 'status', 'questionInfo'].forEach(function(key) {
             db.ref('room/' + currentRoomPin + '/' + key).remove().catch(function() {});
+        });
+        ['students', 'answers', 'scores'].forEach(function(key) {
+            const ref = db.ref('room/' + currentRoomPin + '/' + key);
+            ref.once('value').then(function(snap) {
+                snap.forEach(function(child) { child.ref.remove().catch(function() {}); });
+            }).catch(function() {});
         });
     }
 
