@@ -414,7 +414,7 @@
 
     async function checkPassword() {
         const pw = document.getElementById('pw-input').value.trim();
-        if (await sha256Hex(pw) === "71ceeaa85324a115f09afe0501e6cb7790f000be64e91e7f62aa45256155082a") { 
+        if (await sha256Hex(pw) === "5f608990e79f7d6266fa5a2629b59778efc02b9b67a37caa271af9d40d24e089") { 
             document.getElementById('auth-overlay').style.display = 'none';
             ['main-topbar', 'main-content'].forEach(function(id) { const el = document.getElementById(id); if (el) { el.inert = false; el.removeAttribute('aria-hidden'); } });
             try {
