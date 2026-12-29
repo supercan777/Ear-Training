@@ -293,15 +293,6 @@
     });
 
     let db = null;
-    (function showRoomPin() {
-        const pinEl = document.getElementById('room-pin-display');
-        if (pinEl) pinEl.textContent = currentRoomPin;
-        const qrEl = document.getElementById('student-qr');
-        if (qrEl) {
-            const studentUrl = 'https://supercan777.github.io/Ear-Training/student.html?pin=' + currentRoomPin;
-            qrEl.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(studentUrl);
-        }
-    })();
     // 수업마다 새 PIN, 단 새로고침해도 같은 PIN 유지 (탭을 닫으면 초기화)
     const currentRoomPin = (function() {
         try {
@@ -315,6 +306,15 @@
             return String(Math.floor(1000 + Math.random() * 9000));
         }
     })(); 
+    (function showRoomPin() {
+        const pinEl = document.getElementById('room-pin-display');
+        if (pinEl) pinEl.textContent = currentRoomPin;
+        const qrEl = document.getElementById('student-qr');
+        if (qrEl) {
+            const studentUrl = 'https://supercan777.github.io/Ear-Training/student.html?pin=' + currentRoomPin;
+            qrEl.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(studentUrl);
+        }
+    })();
     let currentAnswers = {};
 
     try {
@@ -363,7 +363,7 @@
     let currentEffectNode = null, dryGainNode = null, wetGainNode = null, fxInputNode = null, currentLFOs = []; 
     let activeFxCategory = 'reverb', activeReverbType = 'room', activeFilterType = 'lpf', filterFreq = 1000;
     let revPreDelayMs = 30, revTimeSec = 2.5, isFxBypassed = false; 
-    let rtaBars = new Array(50).fill(5), studentScores = {}, isGroupMode = false, trackLoadToken = 0; 
+    let rtaBars = new Array(50).fill(5), studentScores = {}, questionResults = {}, isGroupMode = false, trackLoadToken = 0; 
 
     // ★ 확실한 에러 핸들링과 직관적인 비밀번호 알림 ★
 
@@ -413,6 +413,13 @@
         });
     }
 
+    // 규칙상 answers 전체 삭제가 거부되므로 학생별로 삭제
+    function clearAnswers() {
+        if (!db) return;
+        Object.keys(currentAnswers).forEach(function(s) { db.ref('room/' + currentRoomPin + '/answers/' + s).remove().catch(function() {}); });
+        currentAnswers = {};
+    }
+
     function broadcastScores() { if (isGroupMode && db) { let scorePayload = {}; for(let s in studentScores) { scorePayload[s] = { correct: studentScores[s], total: totalTestQuestions }; } db.ref('room/' + currentRoomPin + '/scores').set(scorePayload); db.ref('room/' + currentRoomPin + '/status').set('finished'); } }
     function gradeCurrentQuestion(correctAnswer) {
         if (!isGroupMode || !db) return;
@@ -422,10 +429,12 @@
             // 답안에 문제 번호가 있으면 현재 문제의 답만 채점 (늦은 답안 제외)
             const submitted = (entry && typeof entry === 'object') ? entry : { q: expectedQ, a: entry };
             if (submitted.q !== expectedQ) continue;
-            if (submitted.a == correctAnswer) { studentScores[s] = (studentScores[s] || 0) + 1; }
-            else { studentScores[s] = studentScores[s] || 0; }
+            // 문제별로 기록해 AGAIN으로 다시 들어도 중복 채점되지 않게 함
+            if (!questionResults[s]) questionResults[s] = {};
+            questionResults[s][expectedQ] = (submitted.a == correctAnswer);
+            studentScores[s] = Object.values(questionResults[s]).filter(Boolean).length;
         }
-        currentAnswers = {}; db.ref('room/' + currentRoomPin + '/answers').remove();
+        clearAnswers();
     }
     function resetClassroom() { if(confirm("This will erase all current data and reset the classroom. Continue?")) { clearRoomData(); location.reload(); } }
 
@@ -676,11 +685,11 @@
 
     async function runTest() {
         if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
-        studentScores = {};
+        studentScores = {}; questionResults = {};
         if (isGroupMode && db) {
             db.ref('room/' + currentRoomPin + '/students').once('value').then(snapshot => { let students = snapshot.val(); if(students) { for(let s in students) { studentScores[s] = 0; } } });
             let broadcastMode = currentQuizCategory; if (currentQuizCategory === 'eq' || currentQuizCategory === 'sine10') broadcastMode = currentQuizCategory + '-' + currentRangeMode; 
-            db.ref('room/' + currentRoomPin + '/status').set('running'); db.ref('room/' + currentRoomPin + '/mode').set(broadcastMode); db.ref('room/' + currentRoomPin + '/scores').remove(); db.ref('room/' + currentRoomPin + '/answers').remove(); db.ref('room/' + currentRoomPin + '/questionInfo').remove(); currentAnswers = {};
+            db.ref('room/' + currentRoomPin + '/status').set('running'); db.ref('room/' + currentRoomPin + '/mode').set(broadcastMode); db.ref('room/' + currentRoomPin + '/scores').remove(); clearAnswers(); db.ref('room/' + currentRoomPin + '/questionInfo').remove();
         }
 
         testAnswers = []; testGains = []; let pool;
@@ -736,7 +745,7 @@
 
     function startTestSequence(questionIndex) {
         stopAudio(); document.getElementById('answer-display').style.display = 'none'; isTestCompleted = false; currentTestQuestion = questionIndex;
-        currentAnswers = {}; if (isGroupMode && db) db.ref('room/' + currentRoomPin + '/answers').remove();
+        if (isGroupMode && db) clearAnswers(); currentAnswers = {};
         
         // ★ 에러 원천 차단: audioCtx 존재할 때만 생성 ★
         if (currentQuizCategory.startsWith('eq')) { 
@@ -750,7 +759,7 @@
     function nextSineTestStep() {
         if (currentTestQuestion >= totalTestQuestions) { document.getElementById('status').innerText = "EXAM COMPLETED! Check ANSWERS."; isTestCompleted = true; broadcastScores(); return; }
         targetSineFreq = testAnswers[currentTestQuestion]; 
-        if (isGroupMode && db) { db.ref('room/' + currentRoomPin + '/questionInfo').set({ current: currentTestQuestion + 1, total: totalTestQuestions }); currentAnswers = {}; db.ref('room/' + currentRoomPin + '/answers').remove(); }
+        if (isGroupMode && db) { db.ref('room/' + currentRoomPin + '/questionInfo').set({ current: currentTestQuestion + 1, total: totalTestQuestions }); clearAnswers(); }
         startAudioSource(); document.getElementById('status').innerText = `[Q ${currentTestQuestion + 1}/${totalTestQuestions}] Playing Sine Wave 1/2 (5s)`;
         sequenceTimer = setTimeout(() => { 
             stopAudio(); document.getElementById('status').innerText = `[Q ${currentTestQuestion + 1}/${totalTestQuestions}] Waiting... (3s)`; 
@@ -766,7 +775,7 @@
 
     function nextTestStep() {
         if (currentTestQuestion >= totalTestQuestions) { setEffectActive(false); document.getElementById('status').innerText = "All completed! Original source (3s)"; sequenceTimer = setTimeout(() => { stopAudio(); isTestCompleted = true; document.getElementById('status').innerText = "EXAM COMPLETED! Check ANSWERS."; broadcastScores(); }, 3000); return; }
-        if (isGroupMode && db) { db.ref('room/' + currentRoomPin + '/questionInfo').set({ current: currentTestQuestion + 1, total: totalTestQuestions }); currentAnswers = {}; db.ref('room/' + currentRoomPin + '/answers').remove(); }
+        if (isGroupMode && db) { db.ref('room/' + currentRoomPin + '/questionInfo').set({ current: currentTestQuestion + 1, total: totalTestQuestions }); clearAnswers(); }
         setEffectActive(false); document.getElementById('status').innerText = `[Q ${currentTestQuestion + 1}/${totalTestQuestions}] Original (5s)`;
         sequenceTimer = setTimeout(() => {
             if (currentQuizCategory.startsWith('eq')) { if (biquadFilter) { biquadFilter.frequency.value = testAnswers[currentTestQuestion]; targetGain = testGains[currentTestQuestion]; } } else { activeFxCategory = testAnswers[currentTestQuestion]; setupFxNode(testAnswers[currentTestQuestion]); }
