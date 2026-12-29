@@ -65,7 +65,19 @@
         .score-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 1.1em; }
         .score-table th { padding: 15px 10px; border-bottom: 2px solid #e2e8f0; color: #64748b; font-weight: 800; text-transform: uppercase; }
         .score-table td { padding: 15px 10px; border-bottom: 1px solid #f1f5f9; font-weight: bold; color: #0f172a; }
+        #generator-view { display: none; flex-direction: column; flex: 1; overflow-y: auto; }
+        .gen-screen { background: #1e293b; color: white; border-radius: 16px; flex: 1; min-height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 15px; padding: 15px; }
+        .gen-freq { font-size: 5.5em; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .gen-screen.on .gen-freq { color: #20c997; }
+        .gen-sub { color: #94a3b8; font-weight: 800; margin-top: 8px; }
+        .gen-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex: none; }
+        .gen-row label { font-weight: 800; color: #475569; width: 90px; flex: none; }
+        .gen-row input[type="range"] { flex: 1; min-width: 0; height: 32px; cursor: pointer; accent-color: var(--primary-color); }
+        .gen-row input[type="number"] { width: 110px; padding: 10px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 1.05em; font-weight: 800; text-align: center; }
+        .gen-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; flex: none; }
         @media (max-width: 768px) {
+            .gen-freq { font-size: 3.4em; }
+            .gen-row label { width: 60px; }
             body { align-items: flex-start; overflow-y: auto; }
             #app-container { height: auto; min-height: 100vh; overflow-y: auto; }
             .top-bar { padding: 12px 16px; }
@@ -116,6 +128,7 @@
                 <button class="mega-btn" style="flex:1; padding: 15px; font-size: 1.1em;" onclick="selectSubject('sine10')">SINE (10-Band)</button>
                 <button class="mega-btn" style="flex:1; padding: 15px; font-size: 1.1em;" onclick="selectSubject('sine31')">SINE (31-Band)</button>
             </div>
+            <button class="mega-btn" id="btn-generator" onclick="openGenerator()">🔊 SINE GENERATOR</button>
             <button class="mega-btn" onclick="selectSubject('eq')">EQ (10-Band)</button>
             <button class="mega-btn" onclick="selectSubject('fx')">FX & FILTER</button>
             <button class="return-btn" style="margin-top:25px; max-width:400px;" onclick="showMainMenu()">BACK</button>
@@ -152,6 +165,23 @@
                     </div>
                 </div>
             </div>
+            <button class="return-btn" onclick="returnToMenu()">← BACK TO MENU</button>
+        </div>
+
+        <div id="generator-view">
+            <div style="font-size:1.2em; font-weight:800; text-align:center; margin-bottom:10px; color:var(--primary-color); flex:none;">SINE GENERATOR</div>
+            <div class="gen-screen" id="gen-screen">
+                <div class="gen-freq"><span id="gen-freq-text">1000</span> Hz</div>
+                <div class="gen-sub"><span id="gen-note-text"></span> &nbsp;·&nbsp; <span id="gen-level-text"></span></div>
+            </div>
+            <div class="action-btns"><button class="btn primary" id="gen-toggle" style="min-width:220px; font-size:1.15em; padding:16px;" onclick="toggleGenerator()">▶ TONE ON</button></div>
+            <div class="gen-row"><label for="gen-slider">FREQ</label><input type="range" id="gen-slider" min="0" max="1000" step="1" oninput="setGenFreq(genSliderToFreq(this.value))"><input type="number" id="gen-input" min="20" max="20000" step="any" aria-label="Frequency in Hz" onchange="setGenFreq(this.value)"></div>
+            <div class="gen-row"><label for="gen-level">LEVEL</label><input type="range" id="gen-level" min="-60" max="0" step="1" oninput="setGenLevel(this.value)"></div>
+            <div class="gen-steps">
+                <button class="btn" onclick="stepGen('oct', -1)">−1 OCT</button><button class="btn" onclick="stepGen('third', -1)">−1/3</button><button class="btn" onclick="stepGen('hz', -10)">−10 Hz</button><button class="btn" onclick="stepGen('hz', -1)">−1 Hz</button>
+                <button class="btn" onclick="stepGen('hz', 1)">+1 Hz</button><button class="btn" onclick="stepGen('hz', 10)">+10 Hz</button><button class="btn" onclick="stepGen('third', 1)">+1/3</button><button class="btn" onclick="stepGen('oct', 1)">+1 OCT</button>
+            </div>
+            <div class="freq-grid" id="gen-presets"></div>
             <button class="return-btn" onclick="returnToMenu()">← BACK TO MENU</button>
         </div>
 
@@ -266,6 +296,14 @@
             </div>
         </div>
         
+        <div class="settings-group">
+            <div class="settings-label">Phone / Tablet Remote</div>
+            <div style="display:flex; gap:15px; align-items:center; background:#f8fafc; padding:12px; border-radius:12px;">
+                <img id="remote-qr" alt="Remote QR Code" style="width:110px; height:110px; border-radius:8px; flex:none;">
+                <div style="font-size:0.85em; font-weight:700; color:#475569; line-height:1.5;">휴대폰이나 패드로 QR을 찍고 선생님 비밀번호를 입력하세요.<div id="remote-status" style="margin-top:6px; color:var(--primary-color);"></div></div>
+            </div>
+        </div>
+
         <button class="btn" onclick="toggleSettings()" style="margin-top: 15px; width:100%; background: #f1f5f9; color: #475569; border-color: transparent;">Close Settings</button>
         <button class="btn" onclick="resetClassroom()" style="margin-top: 10px; width:100%; background: #ef4444; color: white; border-color: transparent;">Logout & Reset Classroom</button>
     </div>
@@ -314,6 +352,8 @@
             const studentUrl = 'https://supercan777.github.io/Ear-Training/student.html?pin=' + currentRoomPin;
             qrEl.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(studentUrl);
         }
+        const remoteQr = document.getElementById('remote-qr');
+        if (remoteQr) remoteQr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent('https://supercan777.github.io/Ear-Training/remote.html?pin=' + currentRoomPin);
     })();
     let currentAnswers = {};
 
@@ -385,6 +425,7 @@
                 if (audioCtx.state === 'suspended') await audioCtx.resume();
             } catch(e) { console.error("Audio init error:", e); }
             clearRoomData();
+            startRemote(pw);
         } else {
             alert("비밀번호가 일치하지 않습니다. 다시 확인해 주세요.");
         }
@@ -402,7 +443,7 @@
     // 새 Firebase 규칙에서는 방 전체 삭제가 막혀 있어 하위 항목을 각각 지움
     function clearRoomData() {
         if (!db) return;
-        ['mode', 'status', 'questionInfo'].forEach(function(key) {
+        ['mode', 'status', 'questionInfo', 'remote', 'remoteState'].forEach(function(key) {
             db.ref('room/' + currentRoomPin + '/' + key).remove().catch(function() {});
         });
         ['students', 'answers', 'scores'].forEach(function(key) {
@@ -438,13 +479,13 @@
     }
     function resetClassroom() { if(confirm("This will erase all current data and reset the classroom. Continue?")) { clearRoomData(); location.reload(); } }
 
-    function selectMainMenu(mode) { userSelectedMain = mode; isGroupMode = (mode === 'group'); document.getElementById('main-menu').style.display = 'none'; document.getElementById('sub-menu').style.display = 'flex'; }
+    function selectMainMenu(mode) { userSelectedMain = mode; isGroupMode = (mode === 'group'); document.getElementById('btn-generator').style.display = (mode === 'practice') ? '' : 'none'; document.getElementById('main-menu').style.display = 'none'; document.getElementById('sub-menu').style.display = 'flex'; }
     function showMainMenu() { document.getElementById('sub-menu').style.display = 'none'; document.getElementById('test-type-menu').style.display = 'none'; document.getElementById('group-test-view').style.display = 'none'; document.getElementById('main-menu').style.display = 'flex'; }
     function selectSubject(subject) { userSelectedSubject = subject; if (userSelectedMain === 'practice') { init('listen', subject); } else if (isGroupMode) { document.getElementById('sub-menu').style.display = 'none'; document.getElementById('group-test-view').style.display = 'flex'; } else { document.getElementById('sub-menu').style.display = 'none'; document.getElementById('test-type-menu').style.display = 'flex'; } }
     function showSubMenu() { document.getElementById('test-type-menu').style.display = 'none'; document.getElementById('sub-menu').style.display = 'flex'; }
     function selectTestType(type) { if (type === 'explore') { if (isGroupMode) return alert("Group Test is only available in START TEST mode!"); init('practice', userSelectedSubject); } else if (type === 'test-custom') { init('test', userSelectedSubject, testQuestionCount); } }
     function startGroupExam() { document.getElementById('group-test-view').style.display = 'none'; init('test', userSelectedSubject, testQuestionCount); }
-    function returnToMenu() { stopAudio(); document.getElementById('app-view').style.display = 'none'; document.getElementById('group-test-view').style.display = 'none'; if (isGroupMode && db) db.ref('room/' + currentRoomPin + '/status').set('lobby'); if (userSelectedMain === 'practice' || isGroupMode) { document.getElementById('sub-menu').style.display = 'flex'; } else { document.getElementById('test-type-menu').style.display = 'flex'; } }
+    function returnToMenu() { stopGenerator(); document.getElementById('generator-view').style.display = 'none'; stopAudio(); document.getElementById('app-view').style.display = 'none'; document.getElementById('group-test-view').style.display = 'none'; if (isGroupMode && db) db.ref('room/' + currentRoomPin + '/status').set('lobby'); if (userSelectedMain === 'practice' || isGroupMode) { document.getElementById('sub-menu').style.display = 'flex'; } else { document.getElementById('test-type-menu').style.display = 'flex'; } }
     function applyTestQs() { let val = parseInt(document.getElementById('test-q-input').value); if (val && val > 0) { testQuestionCount = val; document.getElementById('menu-test-btn-text').innerText = val; if (currentMode === 'test') { init('test', currentQuizCategory, testQuestionCount); } alert("Question count updated to " + val); } else { alert("Please enter a valid number."); } }
 
     function syncParam(type, value) {
@@ -792,7 +833,8 @@
     
     function startAudioSource() {
         if (!audioCtx) return; 
-        if (currentQuizCategory.startsWith('sine')) { activeSource = audioCtx.createOscillator(); activeSource.type = 'sine'; activeSource.frequency.value = targetSineFreq; let sineGain = audioCtx.createGain(); sineGain.gain.value = 0; activeSource.connect(sineGain); sineGain.connect(masterGain); masterGain.gain.value = 0.15; activeSource.start(); sineGain.gain.linearRampToValueAtTime(1.0, audioCtx.currentTime + 0.05); activeSource.gainNode = sineGain; isPlaying = true; return; }
+        if (fadingTone) { fadeOutTone(fadingTone, 0.03); fadingTone = null; } // 새 소리와 겹치지 않게 빨리 정리
+        if (currentQuizCategory.startsWith('sine')) { activeSource = audioCtx.createOscillator(); activeSource.type = 'sine'; activeSource.frequency.value = targetSineFreq; let sineGain = audioCtx.createGain(); sineGain.gain.setValueAtTime(0, audioCtx.currentTime); activeSource.connect(sineGain); sineGain.connect(masterGain); masterGain.gain.value = 0.15; activeSource.start(); sineGain.gain.linearRampToValueAtTime(1.0, audioCtx.currentTime + 0.05); activeSource.gainNode = sineGain; isPlaying = true; return; }
         updateGainSettings();
         activeSource = audioCtx.createBufferSource();
         if (customBuffer) activeSource.buffer = customBuffer; else { const bufferSize = audioCtx.sampleRate * 10; const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate); const output = noiseBuffer.getChannelData(0); let b0=0, b1=0, b2=0, b3=0, b4=0, b5=0, b6=0; for (let i = 0; i < bufferSize; i++) { let white = Math.random() * 2 - 1; b0 = 0.99886 * b0 + white * 0.0555179; b1 = 0.99332 * b1 + white * 0.0750759; b2 = 0.96900 * b2 + white * 0.1538520; b3 = 0.86650 * b3 + white * 0.3104856; b4 = 0.55000 * b4 + white * 0.5329522; b5 = -0.7616 * b5 - white * 0.0168980; output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11; b6 = white * 0.115926; } activeSource.buffer = noiseBuffer; }
@@ -805,9 +847,19 @@
         let offset = customBuffer ? fileStartTime : 0; activeSource.start(0, offset); isPlaying = true;
     }
 
+    // 사인파가 끝날 때 뚝 끊기지 않고 서서히 사라지게 함 (초 단위)
+    const SINE_FADE_SEC = 0.8;
+    let fadingTone = null;
+    function fadeOutTone(src, sec) {
+        const g = src.gainNode.gain, now = audioCtx.currentTime, v = g.value;
+        g.cancelScheduledValues(now); g.setValueAtTime(v, now); g.linearRampToValueAtTime(0, now + sec);
+        try { src.stop(now + sec + 0.02); } catch(e) {}
+        src.onended = () => { try { src.disconnect(); src.gainNode.disconnect(); } catch(e) {} if (fadingTone === src) fadingTone = null; };
+    }
+
     function stopAudio() {
         clearTimeout(sequenceTimer);
-        if (activeSource) { const src = activeSource; activeSource = null; if (src.gainNode) { src.gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.05); setTimeout(() => { try { src.stop(); src.disconnect(); } catch(e){} }, 50); } else { try { src.stop(); src.disconnect(); } catch(e) {} } }
+        if (activeSource) { const src = activeSource; activeSource = null; if (src.gainNode) { fadingTone = src; fadeOutTone(src, SINE_FADE_SEC); } else { try { src.stop(); src.disconnect(); } catch(e) {} } }
         isPlaying = false; document.getElementById('status').innerText = "STOPPED";
         if (currentMode === 'listen') { document.querySelectorAll('.freq-item').forEach(b => b.classList.remove('active')); currentListenFreq = null; }
     }
@@ -837,6 +889,133 @@
         if (isPlaying) { if (activeSource) { try { activeSource.stop(); activeSource.disconnect(); } catch(err) {} activeSource = null; } isPlaying = false; startAudioSource(); }
     });
     
+    // ================= SINE GENERATOR =================
+    let genOsc = null, genGainNode = null, genFreq = 1000, genLevelDb = -12;
+    const genAmp = () => 0.15 * Math.pow(10, genLevelDb / 20); // 0 dB = 기존 사인파 문제와 같은 크기
+    const genSliderToFreq = v => { const f = 20 * Math.pow(1000, v / 1000); return f < 100 ? Math.round(f * 10) / 10 : Math.round(f); };
+    const genFreqToSlider = f => Math.round(1000 * Math.log(f / 20) / Math.log(1000));
+    function genNoteName(f) {
+        const m = 69 + 12 * Math.log2(f / 440), n = Math.round(m), c = Math.round((m - n) * 100);
+        return ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1) + (c ? ` (${c > 0 ? '+' : ''}${c}¢)` : '');
+    }
+    function drawGenerator() {
+        document.getElementById('gen-freq-text').textContent = genFreq;
+        document.getElementById('gen-note-text').textContent = genNoteName(genFreq);
+        document.getElementById('gen-level-text').textContent = genLevelDb + ' dB';
+        document.getElementById('gen-slider').value = genFreqToSlider(genFreq);
+        document.getElementById('gen-input').value = genFreq;
+        document.getElementById('gen-level').value = genLevelDb;
+        document.getElementById('gen-screen').classList.toggle('on', !!genOsc);
+        const b = document.getElementById('gen-toggle'); b.textContent = genOsc ? '⏹ TONE OFF' : '▶ TONE ON'; b.style.background = genOsc ? 'var(--danger-color)' : ''; b.style.borderColor = genOsc ? 'var(--danger-color)' : '';
+        document.querySelectorAll('#gen-presets .btn').forEach(x => x.classList.toggle('active', Number(x.dataset.f) === genFreq));
+    }
+    function openGenerator() {
+        stopAudio(); document.getElementById('sub-menu').style.display = 'none'; document.getElementById('generator-view').style.display = 'flex';
+        const p = document.getElementById('gen-presets');
+        if (!p.children.length) bands10.forEach(f => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = f; b.dataset.f = f; b.onclick = () => setGenFreq(f); p.appendChild(b); });
+        drawGenerator();
+    }
+    function setGenFreq(f) {
+        f = Number(f); if (!isFinite(f) || f <= 0) return drawGenerator();
+        genFreq = Math.round(Math.min(20000, Math.max(20, f)) * 10) / 10;
+        if (genOsc) genOsc.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.01);
+        drawGenerator();
+    }
+    function setGenLevel(db) {
+        db = Number(db); if (!isFinite(db)) return;
+        genLevelDb = Math.round(Math.min(0, Math.max(-60, db)));
+        if (genGainNode) genGainNode.gain.setTargetAtTime(genAmp(), audioCtx.currentTime, 0.02);
+        drawGenerator();
+    }
+    function stepGen(kind, n) { setGenFreq(kind === 'oct' ? genFreq * Math.pow(2, n) : kind === 'third' ? genFreq * Math.pow(2, n / 3) : genFreq + n); }
+    async function toggleGenerator() {
+        if (genOsc) return stopGenerator();
+        if (!audioCtx) return; if (audioCtx.state === 'suspended') await audioCtx.resume();
+        if (genOsc || document.getElementById('generator-view').style.display !== 'flex') return;
+        if (fadingTone) { fadeOutTone(fadingTone, 0.03); fadingTone = null; }
+        genOsc = audioCtx.createOscillator(); genOsc.type = 'sine'; genOsc.frequency.value = genFreq;
+        genGainNode = audioCtx.createGain(); genGainNode.gain.setValueAtTime(0, audioCtx.currentTime); genGainNode.gain.setTargetAtTime(genAmp(), audioCtx.currentTime, 0.02);
+        genOsc.connect(genGainNode); genGainNode.connect(audioCtx.destination); genOsc.gainNode = genGainNode; genOsc.start();
+        drawGenerator();
+    }
+    function stopGenerator() { if (!genOsc) return; const o = genOsc; genOsc = null; genGainNode = null; fadingTone = o; fadeOutTone(o, SINE_FADE_SEC); drawGenerator(); }
+
+    // ================= PHONE / TABLET REMOTE =================
+    // 명령은 선생님 비밀번호로 서명됨. PIN만 아는 학생은 조작할 수 없음.
+    let remoteKey = null, remoteLastN = 0, remoteAck = 0, remoteSent = '', serverOffset = 0, remoteTimer = null;
+    async function remoteMakeKey(pw) { return crypto.subtle.importKey('raw', new TextEncoder().encode('ear-remote:' + pw), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); }
+    async function remoteSign(key, text) { return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)))).map(b => b.toString(16).padStart(2, '0')).join(''); }
+    function remoteStatus(t) { const el = document.getElementById('remote-status'); if (el) el.textContent = t; }
+    const pickBtn = (cls, v) => document.querySelector(`.${cls}[onclick*="(${v},"]`);
+    const oneOf = (v, list) => { if (!list.includes(v)) throw new Error('bad remote value'); return v; };
+    const visible = id => document.getElementById(id).style.display === 'flex';
+    const REMOTE_COMMANDS = {
+        main: v => { if (visible('main-menu')) selectMainMenu(oneOf(v, ['practice', 'test', 'group'])); },
+        subject: v => { if (visible('sub-menu')) selectSubject(oneOf(v, ['sine10', 'sine31', 'eq', 'fx'])); },
+        generator: () => { if (visible('sub-menu') && userSelectedMain === 'practice') openGenerator(); },
+        testType: v => { if (visible('test-type-menu')) selectTestType(oneOf(v, ['explore', 'test-custom'])); },
+        openExam: () => { if (visible('group-test-view')) startGroupExam(); },
+        back: () => { if (visible('app-view') || visible('generator-view') || visible('group-test-view')) returnToMenu(); else if (visible('test-type-menu')) showSubMenu(); else if (visible('sub-menu')) showMainMenu(); },
+        play: () => { if (visible('app-view') && currentMode === 'listen') playListenAudio(); },
+        stop: () => { if (visible('generator-view')) stopGenerator(); else if (currentMode === 'practice' && isPracticeActive) cancelPractice(); else stopAudio(); },
+        freq: v => { if (visible('app-view') && currentMode === 'listen' && document.getElementById('btn-freq-' + v)) handleFreqClick(Number(v)); },
+        quiz: () => { if (visible('app-view') && currentMode === 'practice') runPractice(); },
+        quizAgain: () => { if (currentMode === 'practice' && isPracticeActive) listenPracticeAgain(); },
+        quizAnswer: () => { if (currentMode === 'practice') showPracticeAnswer(); },
+        exam: () => { if (visible('app-view') && currentMode === 'test') runTest(); },
+        examAgain: () => { if (currentMode === 'test' && testAnswers.length) listenAgain(); },
+        examAnswers: v => { if (currentMode === 'test') showAnswers(oneOf(v, ['top', 'all'])); },
+        fxCat: v => { if (visible('app-view') && currentMode === 'listen') selectFxCategory(oneOf(v, ['reverb', 'tremolo', 'distortion', 'filter'])); },
+        fxRev: v => { if (currentMode === 'listen') setReverbType(oneOf(v, ['room', 'chamber', 'plate', 'hall'])); },
+        fxFil: v => { if (currentMode === 'listen') setFilterType(oneOf(v, ['hpf', 'lpf', 'bpf'])); },
+        fxBypass: () => { if (currentMode === 'listen') toggleFxBypass(); },
+        mix: v => syncParam('mix', Math.min(100, Math.max(0, Math.round(Number(v) || 0)))),
+        range: v => setRangeMode(oneOf(v, ['all', 'low', 'mid', 'high']), pickBtn('range-btn', `'${v}'`)),
+        gain: v => setGainAmount(oneOf(v, [6, 12]), pickBtn('gain-btn', v)),
+        eqMode: v => setEqMode(oneOf(v, ['boost', 'cut', 'mix']), pickBtn('eq-btn', `'${v}'`)),
+        questions: v => { const n = Math.min(100, Math.max(1, parseInt(v) || 5)); testQuestionCount = n; document.getElementById('test-q-input').value = n; document.getElementById('menu-test-btn-text').innerText = n; if (visible('app-view') && currentMode === 'test') init('test', currentQuizCategory, n); },
+        source: v => { if (v === 'pn') setSource('pn'); else { oneOf(v, ['1', '2', '3', '4', '5']); setSource('track'); loadTrack(v); } },
+        genToggle: () => { if (visible('generator-view')) toggleGenerator(); },
+        genFreq: v => { if (visible('generator-view')) setGenFreq(v); },
+        genLevel: v => { if (visible('generator-view')) setGenLevel(v); },
+        genStep: v => { if (visible('generator-view')) stepGen(oneOf(v[0], ['hz', 'third', 'oct']), Number(v[1]) || 0); }
+    };
+    function remoteSnapshot() {
+        const view = ['main-menu', 'sub-menu', 'test-type-menu', 'group-test-view', 'generator-view', 'app-view'].find(visible) || 'main-menu';
+        const st = { ack: remoteAck, view, main: userSelectedMain, range: currentRangeMode, gain: currentGainAmount, eqMode: currentEqMode, questions: testQuestionCount, source: document.getElementById('file-name').textContent };
+        if (view === 'group-test-view') { st.pin = currentRoomPin; st.students = Number(document.getElementById('live-student-count').textContent) || 0; }
+        if (view === 'generator-view') st.gen = { on: !!genOsc, f: genFreq, db: genLevelDb, note: genNoteName(genFreq) };
+        if (view === 'app-view') {
+            st.mode = currentMode; st.cat = currentQuizCategory; st.group = isGroupMode; st.title = document.getElementById('view-title').textContent; st.status = document.getElementById('status').textContent;
+            st.active = currentMode === 'practice' && isPracticeActive; st.shown = visible('answer-display');
+            // 문제 모드에서는 정답이 새지 않도록 주파수와 이펙트 종류를 보내지 않음
+            if (currentMode === 'listen') { st.freq = currentListenFreq; st.fx = [activeFxCategory, activeReverbType, activeFilterType, isFxBypassed, Number(document.getElementById('set-mix').value)]; }
+        }
+        return st;
+    }
+    async function startRemote(pw) {
+        if (!db || remoteTimer) return;
+        const base = 'room/' + currentRoomPin + '/';
+        try { remoteKey = await remoteMakeKey(pw); } catch (e) { return; }
+        db.ref('.info/serverTimeOffset').on('value', s => { serverOffset = Number(s.val()) || 0; });
+        const denied = () => { clearInterval(remoteTimer); remoteStatus('리모컨을 쓰려면 Firebase 규칙 추가가 필요합니다.'); };
+        db.ref(base + 'remote').on('value', async snap => {
+            const m = snap.val();
+            if (!m || typeof m.c !== 'string' || typeof m.n !== 'number' || m.n <= remoteLastN) return;
+            if (Math.abs(Date.now() + serverOffset - m.n) > 30000) return;
+            if (await remoteSign(remoteKey, currentRoomPin + '|' + m.n + '|' + m.c) !== m.s || m.n <= remoteLastN) return;
+            remoteLastN = m.n;
+            try { const [name, value] = JSON.parse(m.c); if (Object.prototype.hasOwnProperty.call(REMOTE_COMMANDS, name)) REMOTE_COMMANDS[name](value); } catch (e) { console.warn('Remote command failed:', e); }
+            remoteAck = m.n; remoteStatus('리모컨 연결됨');
+        }, denied);
+        db.ref('.info/connected').on('value', s => { if (s.val()) { db.ref(base + 'remoteState').onDisconnect().remove().catch(() => {}); remoteSent = ''; } });
+        remoteTimer = setInterval(() => {
+            const j = JSON.stringify(remoteSnapshot()); if (j === remoteSent) return;
+            remoteSent = j; db.ref(base + 'remoteState').set(j).catch(denied);
+        }, 200);
+        remoteStatus('PIN ' + currentRoomPin);
+    }
+
     requestAnimationFrame(drawRTA);
 </script>
 </body>
