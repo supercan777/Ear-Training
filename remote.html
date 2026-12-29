@@ -58,7 +58,7 @@ const firebaseConfig = { apiKey:"AIzaSyD7ldX4co1tDyZlulM3bG0RM2gYP9rX6yM", authD
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database(), $ = id => document.getElementById(id), enc = new TextEncoder();
 const hex = b => Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
-const PW_HASH = "71ceeaa85324a115f09afe0501e6cb7790f000be64e91e7f62aa45256155082a";
+const PW_HASH = "5f608990e79f7d6266fa5a2629b59778efc02b9b67a37caa271af9d40d24e089";
 const B10 = [31.5,63,125,250,500,1000,2000,4000,8000,16000];
 const BANDS = { all:B10, low:[31.5,63,125,250,500], mid:[250,500,1000,2000,4000], high:[1000,2000,4000,8000,16000] };
 const B31 = [20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
