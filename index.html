@@ -78,6 +78,17 @@
             box-shadow: 0 8px 25px rgba(74, 144, 226, 0.15);
         }
 
+        #generator-view { display: none; flex-direction: column; flex: 1; overflow-y: auto; }
+        .gen-screen { background: #1e293b; color: white; border-radius: 16px; flex: 1; min-height: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 15px; padding: 15px; }
+        .gen-freq { font-size: 3.4em; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .gen-screen.on .gen-freq { color: #20c997; }
+        .gen-sub { color: #94a3b8; font-weight: 800; margin-top: 8px; }
+        .gen-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex: none; }
+        .gen-row label { font-weight: 800; color: #475569; width: 56px; flex: none; }
+        .gen-row input[type="range"] { flex: 1; min-width: 0; height: 32px; cursor: pointer; accent-color: var(--primary-color); }
+        .gen-row input[type="number"] { width: 96px; padding: 10px 4px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 1.05em; font-weight: 800; text-align: center; }
+        .gen-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; flex: none; }
+
         #app-view { display: none; flex-direction: column; }
         #view-title { font-size: 1.2em; font-weight: 800; text-align: center; margin-bottom: 20px; color: var(--primary-color); }
 
@@ -173,6 +184,7 @@
         <!-- STEP 2: 과목 선택 -->
         <div id="sub-menu" style="display:none; flex-direction:column; align-items:center; justify-content:center; flex:1; gap:15px;">
             <button class="mega-btn" onclick="selectSubject('sine')">SINE WAVE</button>
+            <button class="mega-btn" id="btn-generator" onclick="openGenerator()">SINE GENERATOR</button>
             <button class="mega-btn" onclick="selectSubject('eq')">EQ (SOURCE)</button>
             <button class="mega-btn" onclick="selectSubject('fx')">FX</button>
             <button class="return-btn" style="margin-top:20px;" onclick="showMainMenu()">BACK</button>
@@ -184,6 +196,23 @@
             <button class="mega-btn" onclick="selectTestType('test2')">SHORT TEST</button>
             <button class="mega-btn" onclick="selectTestType('test5')">FULL TEST</button>
             <button class="return-btn" style="margin-top:20px;" onclick="showSubMenu()">BACK TO SUBJECTS</button>
+        </div>
+
+        <div id="generator-view">
+            <div style="font-size:1.2em; font-weight:800; text-align:center; margin-bottom:10px; color:var(--primary-color); flex:none;">SINE GENERATOR</div>
+            <div class="gen-screen" id="gen-screen">
+                <div class="gen-freq"><span id="gen-freq-text">1000</span> Hz</div>
+                <div class="gen-sub"><span id="gen-note-text"></span> &nbsp;·&nbsp; <span id="gen-level-text"></span></div>
+            </div>
+            <div class="action-btns" style="grid-template-columns:1fr;"><button class="btn primary" id="gen-toggle" style="min-width:220px; font-size:1.15em; padding:16px;" onclick="toggleGenerator()">▶ TONE ON</button></div>
+            <div class="gen-row"><label for="gen-slider">FREQ</label><input type="range" id="gen-slider" min="0" max="1000" step="1" oninput="setGenFreq(genSliderToFreq(this.value))"><input type="number" id="gen-input" min="20" max="20000" step="any" aria-label="Frequency in Hz" onchange="setGenFreq(this.value)"></div>
+            <div class="gen-row"><label for="gen-level">LEVEL</label><input type="range" id="gen-level" min="-60" max="0" step="1" oninput="setGenLevel(this.value)"></div>
+            <div class="gen-steps">
+                <button class="btn" onclick="stepGen('oct', -1)">−1 OCT</button><button class="btn" onclick="stepGen('third', -1)">−1/3</button><button class="btn" onclick="stepGen('hz', -10)">−10 Hz</button><button class="btn" onclick="stepGen('hz', -1)">−1 Hz</button>
+                <button class="btn" onclick="stepGen('hz', 1)">+1 Hz</button><button class="btn" onclick="stepGen('hz', 10)">+10 Hz</button><button class="btn" onclick="stepGen('third', 1)">+1/3</button><button class="btn" onclick="stepGen('oct', 1)">+1 OCT</button>
+            </div>
+            <div class="freq-grid" id="gen-presets"></div>
+            <button class="return-btn" onclick="returnToMenu()">BACK TO MENU</button>
         </div>
 
         <!-- 훈련 화면 (앱 뷰) -->
@@ -366,6 +395,7 @@
     // --- 메뉴 네비게이션 제어 ---
     function selectMainMenu(mode) {
         userSelectedMain = mode;
+        document.getElementById('btn-generator').style.display = (mode === 'practice') ? '' : 'none';
         document.getElementById('main-menu').style.display = 'none';
         document.getElementById('sub-menu').style.display = 'flex';
     }
@@ -405,6 +435,7 @@
     }
 
     function returnToMenu() {
+        stopGenerator(); document.getElementById('generator-view').style.display = 'none';
         stopAudio();
         document.getElementById('app-view').style.display = 'none';
         if (userSelectedMain === 'practice') {
@@ -839,9 +870,10 @@
     
     function startAudioSource() {
         if (!audioCtx) return; 
+        if (fadingTone) { fadeOutTone(fadingTone, 0.03); fadingTone = null; } // 새 소리와 겹치지 않게 빨리 정리
         if (currentQuizCategory === 'sine') {
             activeSource = audioCtx.createOscillator(); activeSource.type = 'sine'; activeSource.frequency.value = targetSineFreq;
-            let sineGain = audioCtx.createGain(); sineGain.gain.value = 0; activeSource.connect(sineGain); sineGain.connect(masterGain); masterGain.gain.value = 0.15; 
+            let sineGain = audioCtx.createGain(); sineGain.gain.setValueAtTime(0, audioCtx.currentTime); activeSource.connect(sineGain); sineGain.connect(masterGain); masterGain.gain.value = 0.15; 
             activeSource.start(); sineGain.gain.linearRampToValueAtTime(1.0, audioCtx.currentTime + 0.05); activeSource.gainNode = sineGain; isPlaying = true; return;
         }
         
@@ -863,10 +895,20 @@
         let offset = customBuffer ? fileStartTime : 0; activeSource.start(0, offset); isPlaying = true;
     }
 
+    // 사인파가 끝날 때 뚝 끊기지 않고 서서히 사라지게 함 (초 단위)
+    const SINE_FADE_SEC = 0.8;
+    let fadingTone = null;
+    function fadeOutTone(src, sec) {
+        const g = src.gainNode.gain, now = audioCtx.currentTime, v = g.value;
+        g.cancelScheduledValues(now); g.setValueAtTime(v, now); g.linearRampToValueAtTime(0, now + sec);
+        try { src.stop(now + sec + 0.02); } catch(e) {}
+        src.onended = () => { try { src.disconnect(); src.gainNode.disconnect(); } catch(e) {} if (fadingTone === src) fadingTone = null; };
+    }
+
     function stopAudio() {
         clearTimeout(sequenceTimer);
         if (activeSource) { 
-            if (activeSource.gainNode) { activeSource.gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.05); setTimeout(() => { try { activeSource.stop(); activeSource.disconnect(); } catch(e){} activeSource = null; }, 50);
+            if (activeSource.gainNode) { fadingTone = activeSource; activeSource = null; fadeOutTone(fadingTone, SINE_FADE_SEC);
             } else { try { activeSource.stop(); activeSource.disconnect(); } catch(e) {} activeSource = null; }
         }
         isPlaying = false; document.getElementById('status').innerText = "STOPPED";
@@ -905,7 +947,58 @@
         const rect = this.getBoundingClientRect(); const x = e.clientX - rect.left; fileStartTime = customBuffer.duration * (x / rect.width);
         if (isPlaying) { if (activeSource) { try { activeSource.stop(); activeSource.disconnect(); } catch(err) {} activeSource = null; } isPlaying = false; startAudioSource(); }
     });
-    
+
+    // ================= SINE GENERATOR =================
+    let genOsc = null, genGainNode = null, genFreq = 1000, genLevelDb = -12;
+    const genAmp = () => 0.15 * Math.pow(10, genLevelDb / 20); // 0 dB = 기존 사인파 문제와 같은 크기
+    const genSliderToFreq = v => { const f = 20 * Math.pow(1000, v / 1000); return f < 100 ? Math.round(f * 10) / 10 : Math.round(f); };
+    const genFreqToSlider = f => Math.round(1000 * Math.log(f / 20) / Math.log(1000));
+    function genNoteName(f) {
+        const m = 69 + 12 * Math.log2(f / 440), n = Math.round(m), c = Math.round((m - n) * 100);
+        return ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1) + (c ? ` (${c > 0 ? '+' : ''}${c}¢)` : '');
+    }
+    function drawGenerator() {
+        document.getElementById('gen-freq-text').textContent = genFreq;
+        document.getElementById('gen-note-text').textContent = genNoteName(genFreq);
+        document.getElementById('gen-level-text').textContent = genLevelDb + ' dB';
+        document.getElementById('gen-slider').value = genFreqToSlider(genFreq);
+        document.getElementById('gen-input').value = genFreq;
+        document.getElementById('gen-level').value = genLevelDb;
+        document.getElementById('gen-screen').classList.toggle('on', !!genOsc);
+        const b = document.getElementById('gen-toggle'); b.textContent = genOsc ? '⏹ TONE OFF' : '▶ TONE ON'; b.style.background = genOsc ? 'var(--danger-color)' : ''; b.style.borderColor = genOsc ? 'var(--danger-color)' : '';
+        document.querySelectorAll('#gen-presets .btn').forEach(x => x.classList.toggle('active', Number(x.dataset.f) === genFreq));
+    }
+    function openGenerator() {
+        stopAudio(); document.getElementById('sub-menu').style.display = 'none'; document.getElementById('generator-view').style.display = 'flex';
+        const p = document.getElementById('gen-presets');
+        if (!p.children.length) bands.forEach(f => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = f; b.dataset.f = f; b.onclick = () => setGenFreq(f); p.appendChild(b); });
+        drawGenerator();
+    }
+    function setGenFreq(f) {
+        f = Number(f); if (!isFinite(f) || f <= 0) return drawGenerator();
+        genFreq = Math.round(Math.min(20000, Math.max(20, f)) * 10) / 10;
+        if (genOsc) genOsc.frequency.setTargetAtTime(genFreq, audioCtx.currentTime, 0.01);
+        drawGenerator();
+    }
+    function setGenLevel(db) {
+        db = Number(db); if (!isFinite(db)) return;
+        genLevelDb = Math.round(Math.min(0, Math.max(-60, db)));
+        if (genGainNode) genGainNode.gain.setTargetAtTime(genAmp(), audioCtx.currentTime, 0.02);
+        drawGenerator();
+    }
+    function stepGen(kind, n) { setGenFreq(kind === 'oct' ? genFreq * Math.pow(2, n) : kind === 'third' ? genFreq * Math.pow(2, n / 3) : genFreq + n); }
+    async function toggleGenerator() {
+        if (genOsc) return stopGenerator();
+        if (!audioCtx) return; if (audioCtx.state === 'suspended') await audioCtx.resume();
+        if (genOsc || document.getElementById('generator-view').style.display !== 'flex') return;
+        if (fadingTone) { fadeOutTone(fadingTone, 0.03); fadingTone = null; }
+        genOsc = audioCtx.createOscillator(); genOsc.type = 'sine'; genOsc.frequency.value = genFreq;
+        genGainNode = audioCtx.createGain(); genGainNode.gain.setValueAtTime(0, audioCtx.currentTime); genGainNode.gain.setTargetAtTime(genAmp(), audioCtx.currentTime, 0.02);
+        genOsc.connect(genGainNode); genGainNode.connect(audioCtx.destination); genOsc.gainNode = genGainNode; genOsc.start();
+        drawGenerator();
+    }
+    function stopGenerator() { if (!genOsc) return; const o = genOsc; genOsc = null; genGainNode = null; fadingTone = o; fadeOutTone(o, SINE_FADE_SEC); drawGenerator(); }
+
     requestAnimationFrame(drawRTA);
 </script>
 </body>
