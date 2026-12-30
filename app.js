@@ -1,5 +1,30 @@
+// 옛 주소로 들어온 학생에게 새 주소를 알려 주고 이동시킴
+const NEW_HOME = 'https://super-ear-training.pages.dev/', STATS_KEY = 'earTrainingPracticeStats';
+const movedAway = location.hostname === 'supercan777.github.io' && navigator.onLine;
+if (movedAway) (function () {
+  let to = NEW_HOME, left = 10;
+  try { const s = JSON.parse(localStorage.getItem(STATS_KEY)); if (s && s.total > 0) to += '#record=' + Number(s.correct) + '-' + Number(s.total); } catch (e) {}
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const box = document.createElement('div'); box.id = 'moved'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '주소 변경 안내');
+  box.style.cssText = 'position:fixed;inset:0;z-index:2000;background:#fff;color:#1e293b;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;word-break:keep-all;line-height:1.6;';
+  box.innerHTML = '<h2 style="margin:0 0 12px;font-size:1.7em;">주소가 바뀌었어요</h2><p style="margin:0 0 16px;font-weight:600;color:#475569;">다음부터는 이 주소로 들어와 주세요.</p>'
+    + '<p style="margin:0 0 20px;padding:14px 18px;border-radius:12px;background:#eff6ff;color:#1d4f91;font-weight:800;font-size:1.05em;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;">super-ear-training.pages.dev</p>'
+    + (app ? '<p style="margin:0 0 20px;font-weight:600;color:#475569;">지금 쓰는 홈 화면 아이콘은 지우고, 새 주소에서 다시 추가해 주세요.</p>' : '')
+    + '<a class="btn primary" style="display:block;width:100%;max-width:300px;box-sizing:border-box;text-decoration:none;font-size:1.05em;padding:16px;">새 주소로 이동</a><p style="margin:14px 0 0;font-size:.9em;color:#475569;"><span></span>초 뒤 자동으로 이동합니다</p>';
+  box.querySelector('a').href = to; const n = box.querySelector('span'); n.textContent = left;
+  document.body.appendChild(box); document.getElementById('app-container').inert = true;
+  const t = setInterval(() => { n.textContent = --left; if (left <= 0) { clearInterval(t); location.replace(to); } }, 1000);
+})();
+// 옛 주소에서 가져온 연습 기록을 이어 붙임 (새 주소에 기록이 없을 때만)
+(function () {
+  const m = location.hash.match(/^#record=(\d{1,7})-(\d{1,7})$/); if (!m) return;
+  try { if (!localStorage.getItem(STATS_KEY) && +m[1] <= +m[2]) localStorage.setItem(STATS_KEY, JSON.stringify({ total: +m[2], correct: +m[1], last: new Date().toISOString() })); } catch (e) {}
+  history.replaceState(null, '', location.pathname);
+})();
+
 // 홈 화면 앱: 오프라인 저장, 설치 안내
 (function () {
+  if (movedAway) return;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
   const ua = navigator.userAgent, KEY = 'earTrainingInstallHidden';
