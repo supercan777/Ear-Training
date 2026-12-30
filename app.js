@@ -22,7 +22,7 @@
   const tip = el('div', 'app-tip', '<span>홈 화면에 추가하면 앱처럼 쓸 수 있어요</span><button type="button" class="go">추가</button><button type="button" class="x" aria-label="안내 닫기">✕</button>');
   document.getElementById('main-menu').appendChild(tip);
   const guide = el('dialog', 'app-guide', ''); document.body.appendChild(guide);
-  const off = el('div', 'app-offline', '오프라인입니다. 연습은 그대로 할 수 있어요. TRACKS는 한 번 들어 본 곡만 됩니다.'); off.setAttribute('role', 'status');
+  const off = el('div', 'app-offline', '오프라인입니다. 연습은 그대로 할 수 있어요.'); off.setAttribute('role', 'status');
   document.getElementById('main-topbar').after(off);
 
   const close = document.querySelector('#settings-menu > button:last-of-type');
