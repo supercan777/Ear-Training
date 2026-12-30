@@ -112,7 +112,7 @@
             <h2>Ear Training</h2>
             <p>Classroom</p>
         </div>
-        <div id="settings-trigger" onclick="toggleSettings()">⚙️ SETTINGS</div>
+        <div style="display:flex; gap:8px; align-items:center;"><button class="btn" id="present-trigger" type="button" aria-pressed="false" onclick="openPresentation()">📺 PRESENTATION</button><div id="settings-trigger" onclick="toggleSettings()">⚙️ SETTINGS</div></div>
     </div>
 
     <div class="content-area" id="main-content" inert aria-hidden="true">
@@ -465,6 +465,7 @@
     function gradeCurrentQuestion(correctAnswer) {
         if (!isGroupMode || !db) return;
         const expectedQ = currentTestQuestion + 1;
+        if (revealedQ.has(expectedQ)) return clearAnswers(); // 정답을 이미 공개한 문제는 다시 채점하지 않음
         for (let s in currentAnswers) {
             const entry = currentAnswers[s];
             // 답안에 문제 번호가 있으면 현재 문제의 답만 채점 (늦은 답안 제외)
@@ -617,6 +618,7 @@
     function updateFxMix() { if (isPlaying && !isFxBypassed) applyFixedMix(); }
 
     function setEffectActive(isActive) {
+        effectOn = isActive;
         // ★ 에러 원천 차단: audioCtx가 없을 경우 그냥 무시하도록 안전하게 처리 ★
         if (!audioCtx) return;
         
@@ -726,7 +728,7 @@
 
     async function runTest() {
         if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
-        studentScores = {}; questionResults = {};
+        studentScores = {}; questionResults = {}; revealedQ.clear();
         if (isGroupMode && db) {
             db.ref('room/' + currentRoomPin + '/students').once('value').then(snapshot => { let students = snapshot.val(); if(students) { for(let s in students) { studentScores[s] = 0; } } });
             let broadcastMode = currentQuizCategory; if (currentQuizCategory === 'eq' || currentQuizCategory === 'sine10') broadcastMode = currentQuizCategory + '-' + currentRangeMode; 
@@ -756,7 +758,9 @@
 
     async function listenAgain() { if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume(); if (currentMode === 'test') { if (testAnswers.length > 0) { let target = currentTestQuestion - 1; if (target < 0) target = 0; startTestSequence(target); } else alert("Press START EXAM first."); } }
 
+    const escName = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); // 닉네임에 든 HTML이 실행되지 않게 함
     function showAnswers(mode = 'top') {
+        presentResult = mode;
         const display = document.getElementById('answer-display');
         if (currentMode === 'test' && testAnswers.length > 0) {
             let answersHtml = testAnswers.map((ans, i) => { let text = currentQuizCategory.startsWith('eq') ? `${ans} Hz (${testGains[i] > 0 ? '+' : ''}${testGains[i]}dB)` : (currentQuizCategory.startsWith('sine') ? `${ans} Hz` : String(ans).toUpperCase()); return `<div style="padding:4px 0;">Q${i+1}: <span style="color:#ffeb3b; font-weight:900;">${text}</span></div>`; }).join('');
@@ -769,11 +773,11 @@
                     let maxScore = -1; let winners = [];
                     for (let s in studentScores) { if (studentScores[s] > maxScore) { maxScore = studentScores[s]; winners = [s]; } else if (studentScores[s] === maxScore) { winners.push(s); } }
                     let pct = Math.round((maxScore / totalTestQuestions) * 100);
-                    scoreHtml = `<div style="text-align: center; padding: 30px 10px;"><div style="font-size: 1.5em; color: #64748b; font-weight: bold; margin-bottom: 10px;">🏆 TOP SCORER 🏆</div><div style="font-size: 3em; font-weight: 900; color: #4A90E2; margin-bottom: 15px; word-break: break-all;">${winners.join(', ')}</div><div style="font-size: 1.5em; font-weight: bold; color: #0f172a;">${maxScore} / ${totalTestQuestions} <span style="color:var(--success-color);">(${pct}%)</span></div></div>`;
+                    scoreHtml = `<div style="text-align: center; padding: 30px 10px;"><div style="font-size: 1.5em; color: #64748b; font-weight: bold; margin-bottom: 10px;">🏆 TOP SCORER 🏆</div><div style="font-size: 3em; font-weight: 900; color: #4A90E2; margin-bottom: 15px; word-break: break-all;">${winners.map(escName).join(', ')}</div><div style="font-size: 1.5em; font-weight: bold; color: #0f172a;">${maxScore} / ${totalTestQuestions} <span style="color:var(--success-color);">(${pct}%)</span></div></div>`;
                 } else if (mode === 'all') {
                     scoreHtml = `<table class="score-table"><tr><th>Rank</th><th>Name</th><th>Score</th><th>Accuracy</th></tr>`;
                     let sortedStudents = Object.keys(studentScores).sort((a,b) => studentScores[b] - studentScores[a]); let rank = 1;
-                    sortedStudents.forEach(s => { let correct = studentScores[s]; let total = totalTestQuestions; let pct = Math.round((correct / total) * 100); scoreHtml += `<tr><td style="color:#94a3b8;">${rank}</td><td>${s}</td><td>${correct} / ${total}</td><td style="color:var(--primary-color);">${pct}%</td></tr>`; rank++; });
+                    sortedStudents.forEach(s => { let correct = studentScores[s]; let total = totalTestQuestions; let pct = Math.round((correct / total) * 100); scoreHtml += `<tr><td style="color:#94a3b8;">${rank}</td><td>${escName(s)}</td><td>${correct} / ${total}</td><td style="color:var(--primary-color);">${pct}%</td></tr>`; rank++; });
                     scoreHtml += `</table>`;
                 }
                 display.innerHTML = `<div style="display:flex; gap: 40px; text-align: left; width: 100%; max-width: 900px; justify-content: center; max-height: 90%; overflow-y: auto; box-sizing: border-box; flex-wrap: wrap;"><div style="flex: 1;"><div style="color: #94a3b8; margin-bottom: 15px; font-weight: 800; letter-spacing: 1px;">[ EXAM ANSWERS ]</div><div style="font-size: 1.2em; line-height: 1.6;">${answersHtml}</div></div><div style="flex: 1; min-width: 0; overflow-x: auto; background: white; padding: 20px 30px; border-radius: 16px; color: #1e293b; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow-y: auto;">${scoreHtml}</div></div>`;
@@ -785,6 +789,7 @@
     }
 
     function startTestSequence(questionIndex) {
+        presentResult = null;
         stopAudio(); document.getElementById('answer-display').style.display = 'none'; isTestCompleted = false; currentTestQuestion = questionIndex;
         if (isGroupMode && db) clearAnswers(); currentAnswers = {};
         
@@ -808,7 +813,7 @@
                 startAudioSource(); document.getElementById('status').innerText = `[Q ${currentTestQuestion + 1}/${totalTestQuestions}] Playing Sine Wave 2/2 (5s)`;
                 sequenceTimer = setTimeout(() => {
                     stopAudio(); document.getElementById('status').innerText = `[Q ${currentTestQuestion + 1}/${totalTestQuestions}] Time to answer... (5s)`;
-                    sequenceTimer = setTimeout(() => { gradeCurrentQuestion(targetSineFreq); currentTestQuestion++; nextSineTestStep(); }, 5000);
+                    sequenceTimer = setTimeout(() => { finishQuestion(targetSineFreq, nextSineTestStep); }, 5000);
                 }, 5000);
             }, 3000); 
         }, 5000); 
@@ -825,7 +830,7 @@
                 setEffectActive(false); document.getElementById('status').innerText = `[Q ${currentTestQuestion + 1}/${totalTestQuestions}] Original (5s)`;
                 sequenceTimer = setTimeout(() => {
                     setEffectActive(true); document.getElementById('status').innerText = `[Q ${currentTestQuestion + 1}/${totalTestQuestions}] Applied (5s)`;
-                    sequenceTimer = setTimeout(() => { gradeCurrentQuestion(testAnswers[currentTestQuestion]); currentTestQuestion++; nextTestStep(); }, 5000); 
+                    sequenceTimer = setTimeout(() => { finishQuestion(testAnswers[currentTestQuestion], nextTestStep); }, 5000); 
                 }, 5000); 
             }, 5000); 
         }, 5000); 
@@ -964,7 +969,9 @@
         quizAnswer: () => { if (currentMode === 'practice') showPracticeAnswer(); },
         exam: () => { if (visible('app-view') && currentMode === 'test') runTest(); },
         examAgain: () => { if (currentMode === 'test' && testAnswers.length) listenAgain(); },
-        examAnswers: v => { if (currentMode === 'test') showAnswers(oneOf(v, ['top', 'all'])); },
+        examAnswers: v => { if (currentMode !== 'test' || /^(\[Q|All completed)/.test(document.getElementById('status').textContent)) return; oneOf(v, ['answers', 'top', 'all']); if (v === 'answers' && presentOn) presentResult = v; else showAnswers(v === 'answers' ? 'all' : v); },
+        present: v => setPresentation(v === true),
+        reveal: v => { presentReveal = oneOf(v, ['end', 'each']); },
         fxCat: v => { if (visible('app-view') && currentMode === 'listen') selectFxCategory(oneOf(v, ['reverb', 'tremolo', 'distortion', 'filter'])); },
         fxRev: v => { if (currentMode === 'listen') setReverbType(oneOf(v, ['room', 'chamber', 'plate', 'hall'])); },
         fxFil: v => { if (currentMode === 'listen') setFilterType(oneOf(v, ['hpf', 'lpf', 'bpf'])); },
@@ -982,7 +989,7 @@
     };
     function remoteSnapshot() {
         const view = ['main-menu', 'sub-menu', 'test-type-menu', 'group-test-view', 'generator-view', 'app-view'].find(visible) || 'main-menu';
-        const st = { ack: remoteAck, view, main: userSelectedMain, range: currentRangeMode, gain: currentGainAmount, eqMode: currentEqMode, questions: testQuestionCount, source: document.getElementById('file-name').textContent };
+        const st = { ack: remoteAck, view, main: userSelectedMain, range: currentRangeMode, gain: currentGainAmount, eqMode: currentEqMode, questions: testQuestionCount, present: presentOn, reveal: presentReveal, source: document.getElementById('file-name').textContent };
         if (view === 'group-test-view') { st.pin = currentRoomPin; st.students = Number(document.getElementById('live-student-count').textContent) || 0; }
         if (view === 'generator-view') st.gen = { on: !!genOsc, f: genFreq, db: genLevelDb, note: genNoteName(genFreq) };
         if (view === 'app-view') {
@@ -1018,5 +1025,6 @@
 
     requestAnimationFrame(drawRTA);
 </script>
+<script src="present.js"></script>
 </body>
 </html>
