@@ -4,7 +4,7 @@
   "short_name": "Ear Training",
   "description": "SINE, EQ, FX 청음 연습",
   "lang": "ko",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f7f6",

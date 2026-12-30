@@ -1,7 +1,7 @@
 // 연습용(index.html)만 오프라인에서도 열리게 함. 선생님·학생 입장·리모컨 페이지는 건드리지 않음.
-const PAGE_CACHE = 'ear-page-v2';
+const PAGE_CACHE = 'ear-page-v3';
 const BASE = new URL('./', self.location).pathname;
-const FILES = ['index.html', 'app.js', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'app.js', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const isIndex = path => path === BASE || path === BASE + 'index.html';
 
 self.addEventListener('install', e => {
@@ -23,7 +23,7 @@ async function fresh(request, key) {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
-  if (req.mode === 'navigate') { if (isIndex(url.pathname)) e.respondWith(fresh(new Request(BASE + 'index.html'), 'index.html')); return; }
+  if (req.mode === 'navigate') { if (isIndex(url.pathname)) e.respondWith(fresh(new Request(BASE), './')); return; }
   const name = url.pathname.slice(BASE.length);
-  if (FILES.includes(name) && name !== 'index.html') return e.respondWith(fresh(req, name));
+  if (name && FILES.includes(name)) return e.respondWith(fresh(req, name));
 });
