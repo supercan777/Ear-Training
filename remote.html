@@ -49,6 +49,7 @@ summary { font-weight:800; cursor:pointer; min-height:32px; }
 <main id="app" hidden>
   <div id="msg" role="status"></div>
   <div class="box screen"><div class="t" id="title"></div><div class="s" id="status"></div></div>
+  <button id="present" type="button" aria-pressed="false" style="width:100%; margin-bottom:14px;" hidden></button>
   <div class="box" id="controls"></div>
   <details class="box" id="settings"><summary>⚙️ SETTINGS</summary><div id="settings-body" style="margin-top:12px;"></div></details>
 </main>
@@ -67,7 +68,7 @@ let pin = '', key = null, offset = 0, lastN = 0, st = null, ackTimer = null, dra
 async function sha256Hex(t) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(t))); }
 $('pin').value = new URLSearchParams(location.search).get('pin') || '';
 $('go').onclick = connect; $('pw').onkeydown = e => { if (e.key === 'Enter') connect(); };
-$('back').onclick = () => send('back'); $('stop').onclick = () => send('stop');
+$('back').onclick = () => send('back'); $('stop').onclick = () => send('stop'); $('present').onclick = () => send('present', !(st && st.present));
 
 async function connect() {
   const pw = $('pw').value.trim(); pin = $('pin').value.trim();
@@ -117,7 +118,9 @@ function render() {
   if (document.activeElement && document.activeElement.type === 'number') return;
   c.replaceChildren(); $('settings').hidden = !st; $('back').disabled = !st || st.view === 'main-menu'; $('stop').disabled = !st;
   if (!st) { $('title').textContent = 'PIN ' + pin; $('status').textContent = 'Waiting for computer...'; return; }
+  const pb = $('present'); pb.hidden = !st || st.present === undefined; pb.textContent = st.present ? '📺 PRESENTATION ON' : '📺 PRESENTATION OFF'; pb.classList.toggle('on', !!st.present); pb.setAttribute('aria-pressed', String(!!st.present));
   let title = '', status = '';
+  const busy = st.mode === 'test' && /^(\[Q|All completed)/.test(st.status || '');
   if (st.view === 'main-menu') { title = 'MAIN MENU'; status = 'Select a mode'; c.append(grid(1, [['PRACTICE (Single)','main','practice'],['TEST (Exam)','main','test'],['👥 GROUP TEST (Live Sync)','main','group']])); }
   else if (st.view === 'sub-menu') {
     title = { practice:'PRACTICE', test:'TEST', group:'GROUP TEST' }[st.main]; status = 'Select a subject';
@@ -147,13 +150,15 @@ function render() {
       else if (st.shown) c.append(grid(1, [['▶ NEXT QUESTION','quiz',null,true]]));
       else c.append(grid(2, [['🎧 AGAIN','quizAgain'],['👁️ SHOW ANSWER','quizAnswer',null,true]]));
     } else {
-      c.append(grid(2, [['▶ START EXAM','exam',null,true],['🎧 AGAIN','examAgain']]), st.group ? grid(2, [['🏆 TOP SCORER','examAnswers','top'],['📊 ALL SCORES','examAnswers','all']]) : grid(1, [['👁️ ALL ANSWERS','examAnswers','all']]));
+      c.append(grid(2, [['▶ START EXAM','exam',null,true],['🎧 AGAIN','examAgain']]), st.group ? grid(3, [['👁️ ANSWERS','examAnswers','answers'],['🏆 TOP','examAnswers','top'],['📊 SCORES','examAnswers','all']]) : grid(1, [['👁️ ALL ANSWERS','examAnswers','all']]));
+      if (busy) c.lastChild.querySelectorAll('button').forEach(x => x.disabled = true);
     }
   }
   $('title').textContent = title; $('status').textContent = status;
-  const busy = st.mode === 'test' && /^\[Q/.test(st.status || ''), b = $('settings-body'); b.replaceChildren();
+  const b = $('settings-body'); b.replaceChildren();
   if (busy) { b.append(lab('시험 진행 중에는 설정을 바꿀 수 없습니다. 먼저 STOP을 눌러 주세요.')); return; }
   const src = /Pink/.test(st.source) ? 'pn' : (st.source.match(/Track (\d)/) || [])[1];
+  if (st.present !== undefined) b.append(lab('Presentation: 시험 정답 공개'), grid(2, [['시험 끝난 뒤','reveal','end',st.reveal === 'end'],['문제마다 바로','reveal','each',st.reveal === 'each']]));
   b.append(lab('Test Questions'), grid(4, [3,5,10,20].map(n => [n,'questions',n,n === st.questions])), lab('10-Band Range'), grid(4, ['all','low','mid','high'].map(x => [x.toUpperCase(),'range',x,x === st.range])), lab('Audio Source: ' + st.source), grid(3, [['PN','pn'],['1','1'],['2','2'],['3','3'],['4','4'],['5','5']].map(([l, x]) => [l === 'PN' ? 'PINK' : 'TRACK ' + l,'source',x,x === src])), lab('Gain Amount'), grid(2, [6,12].map(x => [x + ' dB','gain',x,x === st.gain])), lab('EQ Mode'), grid(3, ['boost','cut','mix'].map(x => [x.toUpperCase(),'eqMode',x,x === st.eqMode])));
 }
 </script>
