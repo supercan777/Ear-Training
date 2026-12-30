@@ -74,8 +74,9 @@ const REVEAL_SEC = 4;
             const base = { title: subject(), info: 'QUIZ', wave: true };
             if (isPracticeActive && shown('answer-display')) return { ...base, wave: false, html: `<div class="q">정답</div><div class="big ans">${esc(answerText(currentPracticeAnswer, currentQuestionGain))}</div>` };
             if (!isPracticeActive) return { ...base, html: '<div class="big">QUIZ</div><div class="sub">곧 시작합니다</div>' };
+            if (/^Waiting/.test(status)) return { ...base, html: `<div class="q">몇 Hz일까요?</div><div class="big">잠시 후 한 번 더</div>${bar(3)}` };
             if (!isPlaying) return { ...base, html: '<div class="big">정답은?</div>' };
-            if (currentQuizCategory.startsWith('sine')) return { ...base, html: '<div class="big">몇 Hz일까요?</div><div class="sub">잘 들어 보세요</div>' };
+            if (currentQuizCategory.startsWith('sine')) return { ...base, html: `<div class="q">몇 Hz일까요?</div><div class="big on">듣기 ${(status.match(/\d\/\d/) || [''])[0]}</div>${bar(5)}` };
             return { ...base, html: `<div class="big ${effectOn ? 'on' : ''}">${effectName()}</div>${bar(5)}` };
         }
         // ---- 시험 ----
