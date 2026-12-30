@@ -8,7 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="manifest.json">
-    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Ear Training">
     <title>Ear Training - Student Edition (Pro)</title>
     <style>
         :root {
@@ -553,7 +555,7 @@
             const response = await fetch(url); if(!response.ok) throw new Error("File not found");
             const arrayBuffer = await response.arrayBuffer(); customBuffer = await audioCtx.decodeAudioData(arrayBuffer);
             fileStartTime = 0; document.getElementById('file-name').innerText = `Loaded: Track ${trackNum}`; renderWaveform();
-        } catch (error) { alert(`'${trackNum}.mp3' 파일을 찾을 수 없습니다.`); document.getElementById('file-name').innerText = "Load Failed"; setSource('pn'); }
+        } catch (error) { alert(navigator.onLine ? `'${trackNum}.mp3' 파일을 찾을 수 없습니다.` : '오프라인에서는 한 번 들어 본 트랙만 재생할 수 있습니다.'); document.getElementById('file-name').innerText = "Load Failed"; setSource('pn'); }
     }
 
     // --- UI 초기화 ---
@@ -1014,5 +1016,6 @@
 
     requestAnimationFrame(drawRTA);
 </script>
+<script src="app.js"></script>
 </body>
 </html>
