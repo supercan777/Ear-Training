@@ -709,13 +709,26 @@
 
     function playPracticeSequence(answer) {
         stopAudio(); document.getElementById('answer-display').style.display = 'none'; 
-        if (currentQuizCategory.startsWith('sine')) { targetSineFreq = answer; startAudioSource(); document.getElementById('status').innerText = "Listen carefully (Sine Wave)..."; return; }
+        if (currentQuizCategory.startsWith('sine')) { playSineQuiz(answer); return; }
         if (currentQuizCategory.startsWith('eq')) { if (audioCtx) { biquadFilter = audioCtx.createBiquadFilter(); biquadFilter.type = "peaking"; biquadFilter.frequency.value = answer; biquadFilter.Q.value = 1.4; biquadFilter.gain.value = 0; targetGain = currentQuestionGain; } } else { activeFxCategory = answer; setupFxNode(answer); }
         startAudioSource(); document.getElementById('status').innerText = "Listen carefully...";
         function step1() { setEffectActive(false); sequenceTimer = setTimeout(step2, 5000); } function step2() { setEffectActive(true); sequenceTimer = setTimeout(step3, 5000); } function step3() { setEffectActive(false); sequenceTimer = setTimeout(step4, 5000); } function step4() { setEffectActive(true); sequenceTimer = setTimeout(step5, 5000); } function step5() { setEffectActive(false); sequenceTimer = setTimeout(finishPracticeSeq, 2000); } 
         step1(); 
     }
     
+    // 사인 퀴즈 한 문제: 5초 재생, 3초 쉼, 5초 재생
+    function playSineQuiz(answer) {
+        const say = t => { document.getElementById('status').innerText = t; };
+        targetSineFreq = answer; startAudioSource(); say("Playing Sine Wave 1/2 (5s)");
+        sequenceTimer = setTimeout(() => {
+            stopAudio(); say("Waiting... (3s)");
+            sequenceTimer = setTimeout(() => {
+                startAudioSource(); say("Playing Sine Wave 2/2 (5s)");
+                sequenceTimer = setTimeout(finishPracticeSeq, 5000);
+            }, 3000);
+        }, 5000);
+    }
+
     function finishPracticeSeq() { stopAudio(); document.getElementById('status').innerText = "Sequence complete. Guess the answer!"; }
 
     function showPracticeAnswer() {
@@ -1025,6 +1038,6 @@
 
     requestAnimationFrame(drawRTA);
 </script>
-<script src="present.js"></script>
+<script src="present.js?v=2"></script>
 </body>
 </html>
