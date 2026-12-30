@@ -803,7 +803,7 @@
 
     function playPracticeSequence(answer) {
         stopAudio(); document.getElementById('answer-display').style.display = 'none'; 
-        if (currentQuizCategory === 'sine') { targetSineFreq = answer; startAudioSource(); document.getElementById('status').innerText = "Listen carefully (Sine Wave)..."; return; }
+        if (currentQuizCategory === 'sine') { playSineQuiz(answer); return; }
         
         if (currentQuizCategory === 'eq') { biquadFilter = audioCtx.createBiquadFilter(); biquadFilter.type = "peaking"; biquadFilter.frequency.value = answer; biquadFilter.Q.value = 1.4; biquadFilter.gain.value = 0; targetGain = currentQuestionGain; } 
         else { activeFxCategory = answer; setupFxNode(answer); }
@@ -813,6 +813,19 @@
         step1(); 
     }
     
+    // 사인 퀴즈 한 문제: 5초 재생, 3초 쉼, 5초 재생
+    function playSineQuiz(answer) {
+        const say = t => { document.getElementById('status').innerText = t; };
+        targetSineFreq = answer; startAudioSource(); say("Playing Sine Wave 1/2 (5s)");
+        sequenceTimer = setTimeout(() => {
+            stopAudio(); say("Waiting... (3s)");
+            sequenceTimer = setTimeout(() => {
+                startAudioSource(); say("Playing Sine Wave 2/2 (5s)");
+                sequenceTimer = setTimeout(finishPracticeSeq, 5000);
+            }, 3000);
+        }, 5000);
+    }
+
     function finishPracticeSeq() { stopAudio(); document.getElementById('status').innerText = "Select your answer!"; document.getElementById('action-btns').innerHTML = `<button class="btn primary" onclick="listenPracticeAgain()">LISTEN AGAIN</button> <button class="btn" onclick="cancelPractice()" style="background:var(--danger-color); color:white; border-color:var(--danger-color);">STOP</button>`; }
 
     async function runTest() {
